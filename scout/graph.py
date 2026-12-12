@@ -2,11 +2,12 @@ from functools import partial
 
 from langchain_core.language_models import BaseChatModel
 from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.graph import END, START, StateGraph
 
 from scout.jobs import MAX_BROADENINGS, broaden_search, collect_postings
 from scout.request import ask_questions, plan_search, read_request
-from scout.schemas import AgentState
+from scout.schemas import AgentState, HiringRequest, JobPosting, SearchPlan
 
 
 def route_after_intake(state: AgentState) -> str:
@@ -44,4 +45,7 @@ def build_graph(model: BaseChatModel):
         "collect_postings", route_after_search, ["broaden_search", END]
     )
     graph.add_edge("broaden_search", "collect_postings")
-    return graph.compile(checkpointer=InMemorySaver())
+    serializer = JsonPlusSerializer(
+        allowed_msgpack_modules=[HiringRequest, SearchPlan, JobPosting]
+    )
+    return graph.compile(checkpointer=InMemorySaver(serde=serializer))

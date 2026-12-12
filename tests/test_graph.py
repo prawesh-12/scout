@@ -18,6 +18,8 @@ def test_clear_request_reaches_target_without_pausing(monkeypatch, provider):
     graph, searches = offline_graph(monkeypatch, replies, [range(30)], provider)
     result = graph.invoke(CLEAR, THREAD)
     assert len(result["postings"]) == 30
+    saved = graph.get_state(THREAD).values
+    assert saved["postings"][0].title == "Data Analyst"
     assert len(searches) == 1
     assert not result.get("__interrupt__")
 
