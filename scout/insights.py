@@ -1,6 +1,5 @@
 from scout.schemas import Insight, MarketAnalysis
 
-# Posting counts that separate a handful of examples from recurring evidence.
 MEDIUM_MIN_POSTINGS = 5
 HIGH_MIN_POSTINGS = 20
 CONFIDENCE_LEVELS = ["Low", "Medium", "High"]
@@ -12,7 +11,7 @@ def confidence(posting_count: int, shortfall: bool) -> str:
         level = 2
     elif posting_count >= MEDIUM_MIN_POSTINGS:
         level = 1
-    if shortfall:  # A search below target is weaker evidence for every claim
+    if shortfall:
         level = max(level - 1, 0)
     return CONFIDENCE_LEVELS[level]
 

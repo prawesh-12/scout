@@ -19,7 +19,7 @@ SKILL_ALIASES = {
 
 
 def annual_salary(job: JobPosting, pay_period: str) -> float | None:
-    if job.salary_is_predicted:  # Adzuna's own estimate, not advertised pay
+    if job.salary_is_predicted:
         return None
     amounts = [amount for amount in (job.salary_min, job.salary_max) if amount]
     if not amounts:
@@ -46,10 +46,10 @@ def count_skills(facts: list[PostingFacts]) -> list[NameCount]:
     labels = {}
     groups = {}
     for posting in facts:
-        seen = set()  # Count each skill once per posting
+        seen = set()
         for skill in posting.skills:
             name = SKILL_ALIASES.get(skill.strip().casefold(), skill.strip())
-            label = labels.setdefault(name.casefold(), name)  # "sql" joins "SQL"
+            label = labels.setdefault(name.casefold(), name)
             if not label or label in seen:
                 continue
             seen.add(label)
@@ -62,7 +62,7 @@ def count_recent(postings: list[JobPosting], today: date) -> int:
     for job in postings:
         try:
             posted = date.fromisoformat((job.created or "")[:10])
-        except ValueError:  # Missing or unreadable date: not counted as recent
+        except ValueError:
             continue
         if (today - posted).days <= RECENT_DAYS:
             recent += 1

@@ -63,14 +63,12 @@ def start_run(body: StartRun) -> dict:
 
 @app.post("/api/runs/{thread_id}/answers")
 def answer_questions(thread_id: str, body: Answers) -> dict:
-    # The checkpointer keeps paused runs in memory; a restart loses them
     paused = graph.get_state({"configurable": {"thread_id": thread_id}}).next
     if not paused:
         raise HTTPException(404, "No paused run with this ID. Start a new request.")
     return run_graph(thread_id, Command(resume=body.answers))
 
 
-# After `npm run build`, the same server also serves the React page
 WEB_BUILD = Path(__file__).parent / "web" / "dist"
 if WEB_BUILD.exists():
     app.mount("/", StaticFiles(directory=WEB_BUILD, html=True), name="web")

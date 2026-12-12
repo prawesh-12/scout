@@ -23,7 +23,6 @@ from scout.schemas import (
     SearchPlan,
 )
 
-# Types the checkpointer may rebuild when it restores a saved run
 CHECKPOINT_TYPES = [
     HiringRequest,
     SearchPlan,
@@ -52,7 +51,6 @@ def route_after_search(state: AgentState) -> str:
         return "analyse_postings"
     if state["broaden_count"] < MAX_BROADENINGS:
         return "broaden_search"
-    # Retries used up: analyse what we have, or stop if there is nothing to analyse
     return "analyse_postings" if postings else END
 
 

@@ -1,6 +1,49 @@
+import re
 from typing import Literal, TypedDict
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+COUNTRY_ALIASES = {
+    "india": "in",
+    "united states": "us",
+    "united states of america": "us",
+    "usa": "us",
+    "u.s.": "us",
+    "u.s": "us",
+    "united kingdom": "gb",
+    "uk": "gb",
+    "great britain": "gb",
+    "england": "gb",
+    "canada": "ca",
+    "australia": "au",
+    "germany": "de",
+    "france": "fr",
+    "netherlands": "nl",
+    "singapore": "sg",
+    "new zealand": "nz",
+    "south africa": "za",
+    "ireland": "ie",
+    "poland": "pl",
+    "brazil": "br",
+    "mexico": "mx",
+    "italy": "it",
+    "spain": "es",
+    "austria": "at",
+    "switzerland": "ch",
+    "belgium": "be",
+}
+
+
+def normalize_country(value: object) -> str | None:
+    if value is None:
+        return None
+    text = str(value).strip().lower()
+    if not text:
+        return None
+    mapped = COUNTRY_ALIASES.get(text, text)
+    if re.fullmatch(r"[a-z]{2}", mapped):
+        return mapped
+    return None
 
 
 class HiringRequest(BaseModel):
@@ -10,11 +53,34 @@ class HiringRequest(BaseModel):
     seniority: str | None
     work_arrangement: str | None
     currency: str | None
-    questions: list[str] = Field(max_length=3)
+    questions: list[str] | None = Field(default_factory=list, max_length=3)
+
+    @field_validator("country", mode="before")
+    @classmethod
+    def clean_country(cls, value: object) -> str | None:
+        return normalize_country(value)
+
+    @field_validator("questions", mode="before")
+    @classmethod
+    def clean_questions(cls, value: object) -> list[str]:
+        if value is None:
+            return []
+        if isinstance(value, list):
+            return [str(item).strip() for item in value if str(item).strip()][:3]
+        return []
 
 
 class TitleOptions(BaseModel):
-    alternatives: list[str] = Field(min_length=1, max_length=3)
+    alternatives: list[str] | None = Field(default_factory=list, max_length=3)
+
+    @field_validator("alternatives", mode="before")
+    @classmethod
+    def clean_alternatives(cls, value: object) -> list[str]:
+        if value is None:
+            return []
+        if isinstance(value, list):
+            return [str(item).strip() for item in value if str(item).strip()][:3]
+        return []
 
 
 class SearchPlan(BaseModel):
@@ -40,8 +106,27 @@ class JobPosting(BaseModel):
 
 class PostingFacts(BaseModel):
     source_id: str
-    skills: list[str]
+    skills: list[str] | None = Field(default_factory=list)
     pay_period: Literal["year", "month", "hour"]
+
+    @field_validator("skills", mode="before")
+    @classmethod
+    def clean_skills(cls, value: object) -> list[str]:
+        if value is None:
+            return []
+        if isinstance(value, list):
+            return [str(item).strip() for item in value if item is not None and str(item).strip()]
+        return []
+
+    @field_validator("pay_period", mode="before")
+    @classmethod
+    def clean_pay_period(cls, value: object) -> str:
+        text = str(value or "year").strip().lower()
+        if text in {"hour", "hourly", "hr"}:
+            return "hour"
+        if text in {"month", "monthly", "mo"}:
+            return "month"
+        return "year"
 
 
 class PostingFactsBatch(BaseModel):
@@ -76,6 +161,18 @@ class MarketAnalysis(BaseModel):
 class HiringOutlook(BaseModel):
     rating: Literal["Favourable", "Competitive", "Hard to fill"]
     reason: str
+
+    @field_validator("rating", mode="before")
+    @classmethod
+    def clean_rating(cls, value: object) -> str:
+        text = str(value or "").strip().lower()
+        if text in {"favourable", "favorable"}:
+            return "Favourable"
+        if text == "competitive":
+            return "Competitive"
+        if text == "hard to fill":
+            return "Hard to fill"
+        return str(value)
 
 
 class BriefDraft(BaseModel):

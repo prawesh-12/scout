@@ -101,6 +101,6 @@ def test_201_postings_use_batches_and_one_median():
 
     analysis = analyse_postings({"postings": postings, "search_plan": PLAN}, model)
     analysis = analysis["analysis"]
-    assert analysis.pay.median == 1100  # middle of all 201 salaries
+    assert analysis.pay.median == 1100
     assert analysis.top_skills[0].count == 200
     assert analysis.unextracted_ids == ["5"]

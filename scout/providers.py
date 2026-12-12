@@ -2,6 +2,7 @@ import os
 
 from anthropic import APIError as AnthropicError
 from groq import APIError as GroqError
+from groq import BadRequestError as GroqBadRequestError
 from langchain_anthropic import ChatAnthropic
 from langchain_core.exceptions import OutputParserException
 from langchain_core.language_models import BaseChatModel
@@ -31,6 +32,6 @@ def create_model() -> BaseChatModel:
 def structured(model: BaseChatModel, schema: type[BaseModel]):
     """Ask the model for a schema object and retry once if the reply does not fit."""
     return model.with_structured_output(schema).with_retry(
-        retry_if_exception_type=(ValidationError, OutputParserException),
+        retry_if_exception_type=(ValidationError, OutputParserException, GroqBadRequestError),
         stop_after_attempt=2,
     )

@@ -84,7 +84,7 @@ def test_sparse_search_keeps_unique_matches_across_three_rounds(monkeypatch):
     assert result["broaden_count"] == 2
     brief = result["brief"]
     assert brief.analysis.posting_count == 23
-    assert brief.insights[0].confidence == "Medium"  # 23 postings, lowered once
+    assert brief.insights[0].confidence == "Medium"
     assert any("below the target" in note for note in brief.run_notes)
 
 
@@ -118,7 +118,7 @@ def test_first_search_failure_stops_without_brief(monkeypatch):
 
 
 def test_malformed_model_reply_is_retried_once(monkeypatch):
-    broken = ("HiringRequest", {"role": "Data Analyst"})  # Required fields missing
+    broken = ("HiringRequest", {"role": "Data Analyst"})
     graph, _ = offline_graph(monkeypatch, [broken, intake(None, "Texas", "us", ["Q?"])])
     result = graph.invoke(VAGUE, THREAD)
     assert result["__interrupt__"][0].value == ["Q?"]
@@ -137,4 +137,21 @@ def test_search_keeps_plan_filters_when_model_changes_them(monkeypatch):
     result = graph.invoke(CLEAR, THREAD)
     assert searches[0]["what"] == "Data Analyst"
     assert searches[0]["where"] == "Bangalore"
+    assert result["brief"].analysis.posting_count == 30
+
+
+def test_uppercase_country_code_is_normalized_for_search(monkeypatch):
+    replies = [
+        intake("Design Engineer", "Pune", "IN"),
+        ("TitleOptions", {"alternatives": ["Product Design Engineer"]}),
+        search("Design Engineer", "Pune", "in"),
+        facts(range(20)),
+        facts(range(20, 30)),
+        draft("Design Engineer"),
+    ]
+    graph, searches = offline_graph(monkeypatch, replies, [range(30)])
+    result = graph.invoke(
+        {"original_request": "Engineer, Pune", "broaden_count": 0}, THREAD
+    )
+    assert searches[0]["where"] == "Pune"
     assert result["brief"].analysis.posting_count == 30

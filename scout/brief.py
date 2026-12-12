@@ -82,7 +82,7 @@ def build_brief(state: AgentState, model: BaseChatModel) -> AgentState:
 
     title = draft.job_title
     if title.casefold() not in {option.casefold() for option in title_options}:
-        title = request.role  # The model must not invent a title
+        title = request.role
 
     brief = MarketBrief(
         role=request.role,

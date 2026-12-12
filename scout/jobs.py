@@ -33,7 +33,6 @@ def choose_search(state: AgentState, model: BaseChatModel) -> dict:
     message = model.bind_tools([search_jobs], tool_choice="search_jobs").invoke(prompt)
     if len(message.tool_calls) != 1 or message.tool_calls[0]["name"] != "search_jobs":
         raise ToolException("Expected one search_jobs call.")
-    # The model only picks the title; location, country and days always come from the plan
     title = message.tool_calls[0]["args"].get("title")
     return {"title": title if title in titles else titles[0], **filters}
 
@@ -47,7 +46,6 @@ def collect_postings(state: AgentState, model: BaseChatModel) -> AgentState:
     except ToolException as error:
         if not previous:
             return {"stop_reason": str(error)}
-        # Keep earlier matches instead of losing the whole run to one failed call
         note = f"Search stopped early: {error} Continuing with {len(previous)} matches."
         return {"search_failed": True, "run_notes": [*state.get("run_notes", []), note]}
     matches = merge_postings(previous, incoming, plan)

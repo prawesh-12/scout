@@ -22,7 +22,7 @@ from scout.schemas import (
     PostingFactsBatch,
 )
 
-BATCH_SIZE = 20  # Stays under the Groq free tier limit of 8,000 tokens a minute
+BATCH_SIZE = 20
 CURRENCIES = {"in": "INR", "us": "USD", "gb": "GBP", "ca": "CAD", "au": "AUD"}
 
 
@@ -37,7 +37,7 @@ def extract_posting_facts(
             {
                 "source_id": job.source_id,
                 "title": job.title,
-                "text": job.description,  # Adzuna sends a short snippet
+                "text": job.description,
             }
             for job in batch
         ]
@@ -48,7 +48,7 @@ def extract_posting_facts(
             raise OutputParserException("No posting facts returned")
         batch_ids = {job.source_id for job in batch}
         for item in result.postings:
-            if item.source_id in batch_ids:  # Ignore IDs the model invented
+            if item.source_id in batch_ids:
                 facts[item.source_id] = item
     return facts
 
