@@ -1,73 +1,11 @@
-import httpx
 import pytest
-from langchain_core.messages import AIMessage
-from langchain_core.outputs import ChatGeneration, ChatResult
 from langgraph.types import Command
 
-from main import create_model, main
-from scout.graph import build_graph
+from tests.fakes import intake, offline_graph, search
 
 THREAD = {"configurable": {"thread_id": "recruiter"}}
 CLEAR = {"original_request": "Data Analyst, Bangalore", "broaden_count": 0}
 VAGUE = {"original_request": "Engineer, Texas", "broaden_count": 0}
-
-
-def intake(role="Data Analyst", location="Bangalore", country="in", questions=None):
-    return "HiringRequest", {
-        "role": role,
-        "location": location,
-        "country": country,
-        "questions": questions or [],
-        "seniority": None,
-        "work_arrangement": None,
-        "currency": None,
-    }
-
-
-def search(title="Data Analyst", location="Bangalore", country="in", days=30):
-    return "search_jobs", {
-        "title": title,
-        "location": location,
-        "country": country,
-        "days_back": days,
-    }
-
-
-def offline_graph(monkeypatch, replies, pages=(), provider="groq"):
-    monkeypatch.setenv("LLM_PROVIDER", provider)
-    for key in ("GROQ_API_KEY", "ANTHROPIC_API_KEY", "ADZUNA_APP_ID", "ADZUNA_APP_KEY"):
-        monkeypatch.setenv(key, "offline")
-    model = create_model()
-    responses = iter(replies)
-    searches = []
-
-    def generate(self, messages, **kwargs):
-        name, args = next(responses)
-        message = AIMessage(
-            content=[{"type": "tool_use", "id": "call", "name": name, "input": args}],
-            tool_calls=[{"id": "call", "name": name, "args": args}],
-        )
-        return ChatResult(generations=[ChatGeneration(message=message)])
-
-    def fetch(url, params, timeout):
-        ids = pages[len(searches)]
-        searches.append(params)
-        if ids is None:
-            return httpx.Response(403)
-        rows = [
-            {
-                "id": str(i),
-                "title": params["what"],
-                "location": {"display_name": params["where"]},
-                "redirect_url": f"https://example.com/jobs/{i}",
-            }
-            for i in ids
-        ]
-        return httpx.Response(200, json={"results": rows})
-
-    monkeypatch.setattr(type(model), "_generate", generate)
-    monkeypatch.setattr(httpx, "get", fetch)
-    return build_graph(model), searches
 
 
 @pytest.mark.parametrize("provider", ["groq", "anthropic"])
@@ -156,22 +94,3 @@ def test_failed_retry_preserves_first_page(monkeypatch):
     assert len(searches) == 2
     assert len(result["postings"]) == 2
     assert "403" in result["stop_reason"]
-
-
-def test_cli_reports_empty_search_after_resume(monkeypatch, capsys):
-    replies = [
-        intake(None, None, None, ["Which job and city?"]),
-        intake(),
-        ("TitleOptions", {"alternatives": ["Data Specialist"]}),
-        search(),
-        search("Data Specialist"),
-        search("Data Specialist", days=60),
-    ]
-    _, searches = offline_graph(monkeypatch, replies, [[], [], []])
-    answers = iter(["Analyst", "Data Analyst in Bangalore"])
-    monkeypatch.setattr("builtins.input", lambda prompt: next(answers))
-    main()
-    output = capsys.readouterr().out
-    assert "Data Analyst in Bangalore" in output
-    assert "No relevant postings" in output
-    assert len(searches) == 3

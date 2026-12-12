@@ -3,7 +3,7 @@ import pytest
 from langchain_core.tools import ToolException
 
 from scout.adzuna import search_jobs
-from scout.jobs import merge_postings
+from scout.matching import merge_postings
 from scout.schemas import SearchPlan
 
 QUERY = {

@@ -23,9 +23,9 @@ Use a model available to your account that supports tool calls. Run `.venv/bin/p
 
 ## Follow a request
 
-1. `main.py` creates a model client and a new thread ID. `scout/graph.py` connects the steps. `scout/schemas.py` defines the data passed between them.
-2. `scout/request.py` reads the request. Try “Data Analyst, Bangalore” for a direct search. Try “Engineer, Texas” and specify a discipline and city when asked. The graph saves progress in memory. The terminal resumes it on the same thread. Closing the process loses that progress.
-3. `scout/jobs.py` asks the model to call the search tool. It checks the arguments against the plan before `scout/adzuna.py` requests up to 50 listings. The agent checks title and location words and merges matches by ID or URL.
+1. `main.py` starts a new thread and uses `scout/providers.py` to select Groq or Claude. `scout/graph.py` connects the steps. `scout/schemas.py` defines the data passed between them.
+2. `scout/request.py` reads the request. The model instructions for intake, title suggestions and search live in `scout/prompts.py`. Try “Data Analyst, Bangalore” for a direct search. Try “Engineer, Texas” and specify a discipline and city when asked. The graph saves progress in memory. The terminal resumes it on the same thread. Closing the process loses that progress.
+3. `scout/jobs.py` asks the model to call the search tool. It checks the arguments against the plan before `scout/adzuna.py` requests up to 50 listings. `scout/matching.py` checks title and location words and merges matches by ID or URL.
 4. The search stops at 30 unique matches or after two broader searches. The first retry uses a related title, the second expands the window from 30 to 60 days. A temporary API failure gets one retry of the same request. If a later request fails, earlier matches remain available.
 
 The results are a sample. Each round reads only the first page. Word matching can miss synonyms and location aliases. Seniority and work arrangements are passed to the model but are not independently verified against each job description.

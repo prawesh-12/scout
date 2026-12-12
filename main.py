@@ -1,34 +1,15 @@
-import os
 from uuid import uuid4
 
 from anthropic import APIError as AnthropicError
 from dotenv import load_dotenv
 from groq import APIError as GroqError
-from langchain_anthropic import ChatAnthropic
 from langchain_core.exceptions import OutputParserException
-from langchain_core.language_models import BaseChatModel
-from langchain_groq import ChatGroq
 from langgraph.types import Command
 from pydantic import ValidationError
 
 from scout.graph import build_graph
-
-
-def create_model() -> BaseChatModel:
-    provider = os.getenv("LLM_PROVIDER", "groq").lower()
-    if provider not in {"groq", "anthropic"}:
-        raise ValueError("Set LLM_PROVIDER to groq or anthropic.")
-    required = [f"{provider.upper()}_API_KEY", "ADZUNA_APP_ID", "ADZUNA_APP_KEY"]
-    missing = [key for key in required if not os.getenv(key)]
-    if missing:
-        raise ValueError("Missing settings in .env: " + ", ".join(missing))
-    if provider == "groq":
-        return ChatGroq(
-            model=os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile"), temperature=0
-        )
-    return ChatAnthropic(
-        model=os.getenv("ANTHROPIC_MODEL", "claude-sonnet-4-6"), temperature=0
-    )
+from scout.providers import create_model
+from scout.schemas import AgentState
 
 
 def main() -> None:
@@ -55,6 +36,10 @@ def main() -> None:
             "The model returned an invalid response. Please try again."
         ) from None
 
+    print_results(result)
+
+
+def print_results(result: AgentState) -> None:
     if "search_plan" in result:
         hiring = result["hiring_request"]
         print(f"Searching for {hiring.role} in {hiring.location}")
