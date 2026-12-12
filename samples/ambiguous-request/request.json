@@ -1,0 +1,9 @@
+{
+  "request": "Engineer, Texas",
+  "clarifications": [
+    {
+      "Which engineering discipline are you looking for (e.g., software, mechanical, civil)?": "Software engineering, backend",
+      "Do you want to target the entire Texas region or a specific city within Texas?": "Austin"
+    }
+  ]
+}
