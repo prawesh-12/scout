@@ -1,4 +1,5 @@
 import {
+  Check,
   CircleAlert,
   FileText,
   Inbox,
@@ -158,10 +159,20 @@ export default function App() {
             <div className="mx-auto max-w-xl pt-8 sm:pt-16">
               <IconTile icon={Radar} size="lg" tone="ink" />
               <h2 className="mt-4 text-2xl font-semibold tracking-tight">Size up a hiring market before you post</h2>
-              <p className="mt-2 text-[14px] leading-relaxed text-muted">
-                Name a role and a location. Scout asks if anything is unclear, reads live postings and
-                returns the pay band to advertise, the skills to lead with and how hard the role will be to
-                fill, with the postings behind every number.
+              <p className="mt-2 text-[14px] text-muted">Type a role and a location. You get back:</p>
+              <ul className="mt-2 space-y-1 text-[14px]">
+                {[
+                  "The salary band to advertise",
+                  "The skills to put first in the job description",
+                  "How hard the role will be to fill",
+                ].map((item) => (
+                  <li key={item} className="flex items-center gap-2">
+                    <Check className="size-4 shrink-0 text-good" aria-hidden /> {item}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-3 text-[13px] text-muted">
+                If the request is vague, Scout asks you first. Every number links to the job postings it came from.
               </p>
               <p className="mt-6 label">Try an example</p>
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
