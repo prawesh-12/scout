@@ -93,7 +93,7 @@ def test_201_postings_use_batches_and_one_median():
     postings = [posting(i, 1000 + i) for i in range(201)]
     model = EchoModel(drop_ids={"5"})
     facts = extract_posting_facts(postings, model)
-    assert model.batch_sizes == [40, 40, 40, 40, 40, 1]
+    assert model.batch_sizes == [20] * 10 + [1]
     assert len(facts) == 200 and "invented" not in facts
 
     analysis = analyse_postings({"postings": postings, "search_plan": PLAN}, model)

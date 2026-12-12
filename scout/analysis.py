@@ -21,7 +21,7 @@ from scout.schemas import (
     PostingFactsBatch,
 )
 
-BATCH_SIZE = 40  # Keeps each request well inside small context and rate limits
+BATCH_SIZE = 20  # Stays under the Groq free tier limit of 8,000 tokens a minute
 CURRENCIES = {"in": "INR", "us": "USD", "gb": "GBP", "ca": "CAD", "au": "AUD"}
 
 

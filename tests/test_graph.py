@@ -14,7 +14,8 @@ def test_clear_request_reaches_target_without_pausing(monkeypatch, provider):
         intake(),
         ("TitleOptions", {"alternatives": ["Data Specialist"]}),
         search(),
-        facts(range(30)),
+        facts(range(20)),
+        facts(range(20, 30)),
         draft(),
     ]
     graph, searches = offline_graph(monkeypatch, replies, [range(30)], provider)
@@ -35,7 +36,8 @@ def test_resume_uses_answers_before_search(monkeypatch):
         intake("Backend Engineer", "Austin", "us"),
         ("TitleOptions", {"alternatives": ["Backend Developer"]}),
         search("Backend Engineer", "Austin", "us"),
-        facts(range(30)),
+        facts(range(20)),
+        facts(range(20, 30)),
         draft("Backend Engineer"),
     ]
     graph, searches = offline_graph(monkeypatch, replies, [range(30)])
@@ -69,7 +71,8 @@ def test_sparse_search_keeps_unique_matches_across_three_rounds(monkeypatch):
         search(),
         search("Data Specialist"),
         search("Data Specialist", days=60),
-        facts(range(23)),
+        facts(range(20)),
+        facts(range(20, 23)),
         draft(),
     ]
     graph, searches = offline_graph(

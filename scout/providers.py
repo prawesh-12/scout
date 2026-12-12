@@ -19,7 +19,7 @@ def create_model() -> BaseChatModel:
         raise ValueError("Missing settings in .env: " + ", ".join(missing))
     if provider == "groq":
         return ChatGroq(
-            model=os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile"), temperature=0
+            model=os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"), temperature=0
         )
     return ChatAnthropic(
         model=os.getenv("ANTHROPIC_MODEL", "claude-sonnet-4-6"), temperature=0

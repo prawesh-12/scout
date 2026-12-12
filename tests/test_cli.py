@@ -26,7 +26,8 @@ def test_cli_saves_request_and_both_brief_formats(monkeypatch, capsys, tmp_path)
         intake(),
         ("TitleOptions", {"alternatives": ["Data Specialist"]}),
         search(),
-        facts(range(30)),
+        facts(range(20)),
+        facts(range(20, 30)),
         draft(),
     ]
     offline_graph(monkeypatch, replies, [range(30)])
