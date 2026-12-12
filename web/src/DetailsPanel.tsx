@@ -1,5 +1,5 @@
-import { Braces, Briefcase, Check, ChevronDown, Copy, FileText, Plus, Radar, type LucideIcon } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { Braces, Briefcase, ChevronDown, FileText, Plus, Radar, type LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { latestBrief, type Session } from "./session";
 import Timeline from "./Timeline";
 import { IconTile, download, fileName } from "./ui";
@@ -41,17 +41,7 @@ function QuickAction({
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-sm text-neutral-500">{label}</dt>
-      <dd className="mt-0.5 font-medium text-neutral-900">{value}</dd>
-    </div>
-  );
-}
-
 export default function DetailsPanel({ session, onNew }: { session: Session | null; onNew: () => void }) {
-  const [copied, setCopied] = useState(false);
   const message = session ? latestBrief(session) : null;
 
   if (!session) {
@@ -74,16 +64,6 @@ export default function DetailsPanel({ session, onNew }: { session: Session | nu
   const brief = message?.brief;
   const name = brief ? fileName(brief.role, brief.location) : "";
   const json = brief ? JSON.stringify(brief, null, 2) : "";
-  const pay = brief?.analysis.pay;
-  const disclosed = pay?.source_ids.length ?? 0;
-
-  async function copyMarkdown() {
-    if (!message) return;
-    await navigator.clipboard.writeText(message.markdown);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  }
-
   return (
     <div className="px-5 py-6">
       <div className="flex items-center gap-4">
@@ -94,42 +74,15 @@ export default function DetailsPanel({ session, onNew }: { session: Session | nu
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-4 gap-2">
+      <div className="mt-5 grid grid-cols-3 gap-2">
         <QuickAction icon={Braces} label="JSON" disabled={!brief}
           onClick={() => download(`${name}.json`, json, "application/json")} />
         <QuickAction icon={FileText} label="Markdown" disabled={!message}
           onClick={() => message && download(`${name}.md`, message.markdown, "text/markdown")} />
-        <QuickAction icon={copied ? Check : Copy} label={copied ? "Copied" : "Copy"} disabled={!message}
-          onClick={copyMarkdown} />
         <QuickAction icon={Plus} label="New" onClick={onNew} />
       </div>
 
       <div className="mt-6">
-        <Section title="Brief details">
-          {brief ? (
-            <dl className="space-y-4">
-              <Row label="Hiring outlook" value={brief.outlook.rating} />
-              <Row label="Postings analysed" value={`${brief.analysis.posting_count} (target ${brief.analysis.target})`} />
-              <Row label="Posted in last 7 days" value={String(brief.analysis.recent_count)} />
-              <Row label="Advertise pay" value={`${disclosed} of ${brief.analysis.posting_count}`} />
-              <Row label="Salary band, middle 50%" value={brief.recommendation.salary_band ?? "Not available"} />
-              <Row label="Searched on" value={brief.analysis.search_date} />
-            </dl>
-          ) : (
-            <p className="text-sm text-neutral-500">Details appear when the brief is ready.</p>
-          )}
-        </Section>
-        {brief && (
-          <Section title="Lead skills">
-            <div className="flex flex-wrap gap-2">
-              {brief.recommendation.top_skills.map((skill) => (
-                <span key={skill} className="rounded-lg bg-brand-50 px-2.5 py-1 text-sm font-medium text-brand-700">
-                  {skill}
-                </span>
-              ))}
-            </div>
-          </Section>
-        )}
         <Section title="Agent steps">
           <Timeline session={session} />
         </Section>

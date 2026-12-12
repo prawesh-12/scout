@@ -7,10 +7,8 @@ import {
   MessageCircleQuestion,
   Plus,
   Radar,
-  Search,
   SearchX,
   SendHorizontal,
-  Stethoscope,
   type LucideIcon,
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
@@ -23,7 +21,6 @@ import { IconTile } from "./ui";
 const EXAMPLES: { icon: LucideIcon; request: string; note: string }[] = [
   { icon: BarChart3, request: "Data Analyst, Bangalore", note: "Clear, so it goes straight to search" },
   { icon: MessageCircleQuestion, request: "Engineer, Texas", note: "Vague on purpose, so the agent asks first" },
-  { icon: Stethoscope, request: "Registered Nurse, London", note: "A different country and currency" },
 ];
 
 const STATUS: Record<Session["status"], { label: string; pill: string; icon: LucideIcon; tone: "neutral" | "brand" | "amber" | "red" }> = {
@@ -34,23 +31,11 @@ const STATUS: Record<Session["status"], { label: string; pill: string; icon: Luc
   error: { label: "Error", pill: "bg-red-50 text-red-700", icon: CircleAlert, tone: "red" },
 };
 
-const FILTERS = [
-  { label: "All", match: () => true },
-  { label: "Needs you", match: (s: Session) => s.status === "questions" },
-  { label: "Ready", match: (s: Session) => s.status === "done" },
-  { label: "Stopped", match: (s: Session) => s.status === "stopped" || s.status === "error" },
-];
-
 export default function App() {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState(0);
   const active = sessions.find((session) => session.id === activeId) ?? null;
-  const visible = sessions.filter(
-    (s) => FILTERS[filter].match(s) && s.request.toLowerCase().includes(search.toLowerCase()),
-  );
 
   function update(id: string, change: (session: Session) => Session) {
     setSessions((all) => all.map((session) => (session.id === id ? change(session) : session)));
@@ -116,29 +101,11 @@ export default function App() {
             <h1 className="text-lg font-bold text-neutral-900">Briefs</h1>
             <span className="rounded-md bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-600">{sessions.length}</span>
           </div>
-          <div className="px-4 pt-4">
-            <label className="flex min-h-10 items-center gap-2 rounded-xl border border-neutral-200 px-3 focus-within:border-neutral-400">
-              <Search className="size-4 text-neutral-400" aria-hidden />
-              <span className="sr-only">Search briefs</span>
-              <input className="flex-1 bg-transparent text-sm focus:outline-none" placeholder="Search briefs"
-                value={search} onChange={(e) => setSearch(e.target.value)} />
-            </label>
-          </div>
-          <div className="flex gap-2.5 border-b border-neutral-200 px-4 pt-4" role="tablist">
-            {FILTERS.map((item, index) => (
-              <button key={item.label} role="tab" aria-selected={filter === index} onClick={() => setFilter(index)}
-                className={`-mb-px border-b-2 pb-2 text-[13px] whitespace-nowrap ${filter === index ? "border-ink font-semibold text-neutral-900" : "border-transparent text-neutral-500 hover:text-neutral-800"}`}>
-                {item.label} ({sessions.filter(item.match).length})
-              </button>
-            ))}
-          </div>
-          <ul className="flex-1 overflow-y-auto">
-            {visible.length === 0 && (
-              <li className="px-4 py-8 text-center text-sm text-neutral-500">
-                {sessions.length ? "No briefs match." : "Briefs you run in this tab appear here."}
-              </li>
+          <ul className="mt-4 flex-1 overflow-y-auto border-t border-neutral-200">
+            {sessions.length === 0 && (
+              <li className="px-4 py-8 text-center text-sm text-neutral-500">Briefs you run in this tab appear here.</li>
             )}
-            {visible.map((session) => {
+            {sessions.map((session) => {
               const status = STATUS[session.status];
               return (
                 <li key={session.id}>
@@ -190,7 +157,7 @@ export default function App() {
                   Name a role and a location. Scout asks if anything is unclear, reads real postings
                   and returns pay, skills, demand and a hiring outlook, with the evidence behind each number.
                 </p>
-                <div className="mt-8 grid w-full gap-3 text-left sm:grid-cols-3">
+                <div className="mt-8 grid w-full gap-3 text-left sm:grid-cols-2">
                   {EXAMPLES.map(({ icon, request, note }) => (
                     <button key={request} onClick={() => setDraft(request)}
                       className="rounded-2xl border border-neutral-200 bg-white p-4 transition hover:-translate-y-0.5 hover:border-neutral-400 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-brand-600">

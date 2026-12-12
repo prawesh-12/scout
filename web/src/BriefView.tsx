@@ -5,8 +5,6 @@ import {
   Check,
   ChevronDown,
   Clock,
-  Copy,
-  Download,
   FileText,
   Lightbulb,
   Link2,
@@ -65,27 +63,10 @@ function CountBars({ items, total }: { items: NameCount[]; total: number }) {
   );
 }
 
-function RawView({ text, name, type }: { text: string; name: string; type: string }) {
-  const [copied, setCopied] = useState(false);
-  async function copy() {
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  }
+function RawView({ text, name }: { text: string; name: string }) {
   return (
     <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
-      <div className="flex items-center justify-between gap-2 border-b border-neutral-200 px-4 py-2">
-        <span className="font-mono text-xs text-neutral-500">{name}</span>
-        <div className="flex gap-2">
-          <button className={SECONDARY_BUTTON} onClick={copy}>
-            {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
-            {copied ? "Copied" : "Copy"}
-          </button>
-          <button className={SECONDARY_BUTTON} onClick={() => download(name, text, type)}>
-            <Download className="size-4" aria-hidden /> Download
-          </button>
-        </div>
-      </div>
+      <p className="border-b border-neutral-200 px-4 py-3 font-mono text-xs text-neutral-500">{name}</p>
       <pre className="max-h-[32rem] overflow-auto bg-neutral-50 p-4 font-mono text-xs leading-relaxed text-neutral-800">
         {text}
       </pre>
@@ -240,10 +221,10 @@ export default function BriefView({ brief, markdown }: { brief: MarketBrief; mar
         </Panel>
       )}
 
-      {tab === "JSON" && <RawView text={json} name={`${name}.json`} type="application/json" />}
-      {tab === "Markdown" && <RawView text={markdown} name={`${name}.md`} type="text/markdown" />}
+      {tab === "JSON" && <RawView text={json} name={`${name}.json`} />}
+      {tab === "Markdown" && <RawView text={markdown} name={`${name}.md`} />}
 
-      <div className="flex flex-wrap gap-2 pt-1">
+      <div className="flex flex-wrap gap-2 pt-1 xl:hidden">
         <button className={SECONDARY_BUTTON} onClick={() => download(`${name}.json`, json, "application/json")}>
           <Braces className="size-4" aria-hidden /> Download JSON
         </button>
