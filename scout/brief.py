@@ -68,6 +68,9 @@ def build_brief(state: AgentState, model: BaseChatModel) -> AgentState:
         "role": request.role,
         "location": request.location,
         "measured": analysis.model_dump(exclude=EVIDENCE_FIELDS),
+        "postings_with_advertised_pay": len(analysis.pay.source_ids)
+        if analysis.pay
+        else 0,
         "title_options": title_options,
         "search_fell_short": shortfall,
     }

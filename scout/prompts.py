@@ -30,8 +30,9 @@ measured numbers next to your text.
 summary: 2-3 sentences on demand, pay and skills for this role and location.
 job_title: copy exactly one title from title_options.
 outlook: choose one rating with a one-line reason.
-Favourable: steady demand and pay is disclosed and in line with the market.
+Favourable: steady demand and enough talent; standard pay is competitive.
 Competitive: many employers and recent postings for the same profile.
 Hard to fill: very high demand, scarce or niche skills, or premium pay.
 Job postings measure demand, not candidate supply. Say so when it matters.
-If search_fell_short is true, say the evidence is limited."""
+If search_fell_short is true, say the evidence is limited.
+Describe pay disclosure from postings_with_advertised_pay out of posting_count."""
