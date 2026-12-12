@@ -1,6 +1,6 @@
-from typing import TypedDict
+from typing import Literal, TypedDict
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class HiringRequest(BaseModel):
@@ -26,7 +26,7 @@ class SearchPlan(BaseModel):
 
 
 class JobPosting(BaseModel):
-    source_id: str
+    source_id: str = Field(min_length=1)
     url: str
     title: str = Field(min_length=1)
     employer: str | None
@@ -38,6 +38,87 @@ class JobPosting(BaseModel):
     salary_is_predicted: bool | None
 
 
+class PostingFacts(BaseModel):
+    source_id: str
+    skills: list[str]
+    pay_period: Literal["year", "month", "hour"]
+
+
+class PostingFactsBatch(BaseModel):
+    postings: list[PostingFacts]
+
+
+class NameCount(BaseModel):
+    name: str
+    count: int
+    source_ids: list[str]
+
+
+class PayStats(BaseModel):
+    currency: str
+    median: float
+    p25: float
+    p75: float
+    source_ids: list[str]
+
+
+class MarketAnalysis(BaseModel):
+    search_date: str
+    posting_count: int
+    target: int
+    recent_count: int
+    undated_count: int
+    top_employers: list[NameCount]
+    pay: PayStats | None
+    top_skills: list[NameCount]
+    unextracted_ids: list[str]
+
+
+class HiringOutlook(BaseModel):
+    rating: Literal["Favourable", "Competitive", "Hard to fill"]
+    reason: str
+
+
+class BriefDraft(BaseModel):
+    summary: str
+    job_title: str
+    outlook: HiringOutlook
+
+
+class Insight(BaseModel):
+    finding: str
+    posting_count: int
+    confidence: Literal["Low", "Medium", "High"]
+    source_ids: list[str]
+
+
+class Recommendation(BaseModel):
+    job_title: str
+    salary_band: str | None
+    top_skills: list[str]
+
+
+class MarketBrief(BaseModel):
+    role: str
+    location: str
+    summary: str
+    insights: list[Insight]
+    recommendation: Recommendation
+    outlook: HiringOutlook
+    run_notes: list[str]
+    analysis: MarketAnalysis
+    sources: dict[str, str]
+
+    @model_validator(mode="after")
+    def check_evidence(self) -> "MarketBrief":
+        for insight in self.insights:
+            if insight.posting_count != len(insight.source_ids):
+                raise ValueError(f"Count does not match evidence: {insight.finding}")
+            if not set(insight.source_ids) <= self.sources.keys():
+                raise ValueError(f"Unknown evidence ID in: {insight.finding}")
+        return self
+
+
 class AgentState(TypedDict, total=False):
     original_request: str
     hiring_request: HiringRequest
@@ -47,4 +128,7 @@ class AgentState(TypedDict, total=False):
     broaden_count: int
     postings: list[JobPosting]
     run_notes: list[str]
+    search_failed: bool
     stop_reason: str
+    analysis: MarketAnalysis
+    brief: MarketBrief

@@ -10,7 +10,7 @@ from scout.schemas import JobPosting
 
 def parse_posting(row: dict) -> JobPosting:
     return JobPosting(
-        source_id=str(row.get("id") or ""),
+        source_id=str(row["id"]),
         url=row.get("redirect_url") or "",
         title=row["title"],
         employer=(row.get("company") or {}).get("display_name"),
