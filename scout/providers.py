@@ -1,8 +1,12 @@
 import os
 
+from anthropic import APIError as AnthropicError
+from groq import APIError as GroqError
 from langchain_anthropic import ChatAnthropic
 from langchain_core.language_models import BaseChatModel
 from langchain_groq import ChatGroq
+
+MODEL_ERRORS = (AnthropicError, GroqError)
 
 
 def create_model() -> BaseChatModel:
