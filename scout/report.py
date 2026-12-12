@@ -35,7 +35,11 @@ def render_markdown(brief: MarketBrief) -> str:
         "",
         *[f"- {note}" for note in brief.run_notes],
         "",
-        "Source links for every posting ID are in brief.json.",
+        "## Sources",
+        "",
+        "Each insight's posting IDs are listed in brief.json.",
+        "",
+        *[f"- {source_id}: {url}" for source_id, url in brief.sources.items()],
     ]
     return "\n".join(lines) + "\n"
 

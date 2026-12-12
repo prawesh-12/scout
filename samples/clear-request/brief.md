@@ -35,4 +35,57 @@ Demand for Data Analyst roles in Bangalore is strong, with a healthy number of r
 - Recent means posted in the last 7 days.
 - Postings measure employer demand, not candidate supply.
 
-Source links for every posting ID are in brief.json.
+## Sources
+
+Each insight's posting IDs are listed in brief.json.
+
+- 5969568911: https://www.adzuna.in/details/5969568911
+- 5983734064: https://www.adzuna.in/details/5983734064
+- 5989783492: https://www.adzuna.in/details/5989783492
+- 5987239980: https://www.adzuna.in/details/5987239980
+- 5972370915: https://www.adzuna.in/details/5972370915
+- 5982300432: https://www.adzuna.in/details/5982300432
+- 5982438950: https://www.adzuna.in/details/5982438950
+- 5964774530: https://www.adzuna.in/details/5964774530
+- 6000805227: https://www.adzuna.in/details/6000805227
+- 6001461608: https://www.adzuna.in/details/6001461608
+- 5972408749: https://www.adzuna.in/details/5972408749
+- 5979238099: https://www.adzuna.in/details/5979238099
+- 5995666089: https://www.adzuna.in/details/5995666089
+- 6000804540: https://www.adzuna.in/details/6000804540
+- 5996767200: https://www.adzuna.in/details/5996767200
+- 5987233012: https://www.adzuna.in/details/5987233012
+- 5988869393: https://www.adzuna.in/details/5988869393
+- 5996252513: https://www.adzuna.in/details/5996252513
+- 5997996462: https://www.adzuna.in/details/5997996462
+- 5991319463: https://www.adzuna.in/details/5991319463
+- 5986177203: https://www.adzuna.in/details/5986177203
+- 5970531286: https://www.adzuna.in/details/5970531286
+- 5994548741: https://www.adzuna.in/details/5994548741
+- 5973111570: https://www.adzuna.in/details/5973111570
+- 5990723811: https://www.adzuna.in/details/5990723811
+- 5987462482: https://www.adzuna.in/details/5987462482
+- 5964494066: https://www.adzuna.in/details/5964494066
+- 5983333533: https://www.adzuna.in/details/5983333533
+- 6000805333: https://www.adzuna.in/details/6000805333
+- 5975254354: https://www.adzuna.in/details/5975254354
+- 5963084588: https://www.adzuna.in/details/5963084588
+- 5963463980: https://www.adzuna.in/details/5963463980
+- 5964782207: https://www.adzuna.in/details/5964782207
+- 5988869388: https://www.adzuna.in/details/5988869388
+- 5993508417: https://www.adzuna.in/details/5993508417
+- 6001429083: https://www.adzuna.in/details/6001429083
+- 5967974292: https://www.adzuna.in/details/5967974292
+- 5996926719: https://www.adzuna.in/details/5996926719
+- 5993596793: https://www.adzuna.in/details/5993596793
+- 5972595057: https://www.adzuna.in/details/5972595057
+- 5970562569: https://www.adzuna.in/details/5970562569
+- 5987835937: https://www.adzuna.in/details/5987835937
+- 5986479610: https://www.adzuna.in/details/5986479610
+- 5989786317: https://www.adzuna.in/details/5989786317
+- 5993356835: https://www.adzuna.in/details/5993356835
+- 5996255177: https://www.adzuna.in/details/5996255177
+- 5988271203: https://www.adzuna.in/details/5988271203
+- 5984919007: https://www.adzuna.in/details/5984919007
+- 5985833675: https://www.adzuna.in/details/5985833675
+- 5965395340: https://www.adzuna.in/details/5965395340

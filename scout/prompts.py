@@ -29,7 +29,8 @@ Use only those facts. Do not write numbers, because the report shows the
 measured numbers next to your text.
 summary: 2-3 sentences on demand, pay and skills for this role and location.
 job_title: copy exactly one title from title_options.
-outlook: choose one rating with a one-line reason.
+outlook: choose one rating. Write the reason as one sentence in your own words
+that points to the measured facts. Do not copy the rating definitions below.
 Favourable: steady demand and enough talent; standard pay is competitive.
 Competitive: many employers and recent postings for the same profile.
 Hard to fill: very high demand, scarce or niche skills, or premium pay.
