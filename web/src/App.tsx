@@ -1,50 +1,98 @@
+import type { IconSvgElement } from "@hugeicons/react";
 import {
-  Check,
-  CircleAlert,
-  FileText,
-  Inbox,
-  LoaderCircle,
-  MessageCircleQuestion,
-  Plus,
-  Radar,
-  SearchX,
-  SendHorizontal,
-  type LucideIcon,
-} from "lucide-react";
-import { useState, type FormEvent } from "react";
+  ArrowRight01Icon,
+  ArrowUp02Icon,
+  Cancel01Icon,
+  ChartHistogramIcon,
+  CpuIcon,
+  Delete02Icon,
+  InboxIcon,
+  Menu02Icon,
+  PaintBoardIcon,
+  PencilEdit02Icon,
+  Radar01Icon,
+  Search01Icon,
+  SidebarLeft01Icon,
+  SidebarRight01Icon,
+  Stethoscope02Icon,
+} from "@hugeicons/core-free-icons";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { sendAnswers, startRun, type RunResponse } from "./api";
 import DetailsPanel from "./DetailsPanel";
-import { applyAnswers, applyError, applyResponse, newSession, preview, type Session } from "./session";
+import {
+  applyAnswers,
+  applyError,
+  applyResponse,
+  latestBrief,
+  loadSessions,
+  newSession,
+  preview,
+  saveSessions,
+  type Session,
+} from "./session";
 import Thread from "./Thread";
-import { IconTile, type Tone } from "./ui";
+import { HIcon, StatusIndicator, titleCase, type Tone } from "./ui";
 
-const EXAMPLES = [
-  { request: "Data Analyst, Bangalore", note: "Clear, so it goes straight to search" },
-  { request: "Engineer, Texas", note: "Vague, so Scout asks a few questions first" },
+const EXAMPLES: { request: string; note: string; icon: IconSvgElement }[] = [
+  { request: "Data Analyst, Bangalore", note: "Clear scope, searches Adzuna right away", icon: ChartHistogramIcon },
+  { request: "Engineer, Texas", note: "Broad scope, asks clarifying questions first", icon: CpuIcon },
+  { request: "Product Designer, London", note: "UK salary bands and employer demand", icon: PaintBoardIcon },
+  { request: "Registered Nurse, Toronto", note: "Healthcare hiring volume and top skills", icon: Stethoscope02Icon },
 ];
 
-const STATUS: Record<Session["status"], { label: string; icon: LucideIcon; tone: Tone }> = {
-  working: { label: "Working", icon: LoaderCircle, tone: "accent" },
-  questions: { label: "Needs you", icon: MessageCircleQuestion, tone: "warn" },
-  done: { label: "Ready", icon: FileText, tone: "good" },
-  stopped: { label: "Stopped", icon: SearchX, tone: "neutral" },
-  error: { label: "Error", icon: CircleAlert, tone: "bad" },
+const STATUS: Record<Session["status"], { label: string; tone: Tone }> = {
+  working: { label: "Working", tone: "run" },
+  questions: { label: "Needs you", tone: "warn" },
+  done: { label: "Ready", tone: "good" },
+  stopped: { label: "Stopped", tone: "neutral" },
+  error: { label: "Error", tone: "bad" },
 };
 
-const PILLS: Record<Tone, string> = {
-  neutral: "bg-surface text-muted",
-  accent: "bg-accent-soft text-accent",
-  ink: "bg-ink text-white",
-  good: "bg-good-soft text-good",
-  warn: "bg-warn-soft text-warn",
-  bad: "bg-bad-soft text-bad",
+const DOT_COLORS: Record<Tone, string> = {
+  neutral: "bg-muted",
+  accent: "bg-accent-bright",
+  run: "bg-run",
+  good: "bg-good",
+  warn: "bg-warn",
+  bad: "bg-bad",
 };
+
+const FILTERS = ["All", "Ready", "Needs you"] as const;
+type Filter = (typeof FILTERS)[number];
 
 export default function App() {
-  const [sessions, setSessions] = useState<Session[]>([]);
+  const [sessions, setSessions] = useState<Session[]>(() => loadSessions());
   const [activeId, setActiveId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<Filter>("All");
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false);
+
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+
   const active = sessions.find((session) => session.id === activeId) ?? null;
+  const activeBrief = active ? latestBrief(active)?.brief : null;
+
+  useEffect(() => {
+    saveSessions(sessions);
+  }, [sessions]);
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setSidebarOpen(true);
+        setMobileMenuOpen(true);
+        window.setTimeout(() => searchRef.current?.focus(), 20);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   function update(id: string, change: (session: Session) => Session) {
     setSessions((all) => all.map((session) => (session.id === id ? change(session) : session)));
@@ -68,6 +116,8 @@ export default function App() {
     setSessions((all) => [session, ...all]);
     setActiveId(session.id);
     setDraft("");
+    if (inputRef.current) inputRef.current.style.height = "auto";
+    setMobileMenuOpen(false);
     run(session.id, () => startRun(request));
   }
 
@@ -78,140 +128,477 @@ export default function App() {
     run(id, () => sendAnswers(threadId, answers));
   }
 
-  // The message box starts a new brief; it waits while a run is busy or paused
+  function removeSession(id: string) {
+    setSessions((all) => all.filter((session) => session.id !== id));
+    if (activeId === id) setActiveId(null);
+  }
+
+  function startNewBrief() {
+    setActiveId(null);
+    setMobileMenuOpen(false);
+    window.setTimeout(() => inputRef.current?.focus(), 20);
+  }
+
+  function pickExample(text: string) {
+    if (active) setActiveId(null);
+    setDraft(text);
+    window.setTimeout(() => inputRef.current?.focus(), 20);
+  }
+
+  const filteredSessions = sessions.filter((session) => {
+    if (filter === "Ready" && session.status !== "done") return false;
+    if (filter === "Needs you" && session.status !== "questions") return false;
+    if (!query.trim()) return true;
+    const q = query.toLowerCase();
+    const brief = latestBrief(session)?.brief;
+    return (
+      session.request.toLowerCase().includes(q) ||
+      brief?.role.toLowerCase().includes(q) ||
+      brief?.location.toLowerCase().includes(q)
+    );
+  });
+
   const locked = active?.status === "working" || active?.status === "questions";
+  const canSend = !locked && draft.trim().length >= 3;
   const placeholder =
     active?.status === "questions"
-      ? "Answer the questions above to continue"
+      ? "Answer the questions above"
       : active?.status === "working"
-        ? "Scout is working…"
+        ? "Scout is researching…"
         : "e.g. Data Analyst, Bangalore";
 
-  return (
-    <div className="grid h-dvh grid-cols-[minmax(0,1fr)] grid-rows-1 overflow-hidden bg-white lg:grid-cols-[56px_264px_minmax(0,1fr)] xl:grid-cols-[56px_264px_minmax(0,1fr)_300px]">
-      {/* Icon rail */}
-      <nav className="hidden flex-col items-center gap-1.5 border-r border-line bg-surface py-3 lg:flex" aria-label="Main">
-        <span className="mb-2 grid size-9 place-items-center rounded-md bg-ink text-white" title="Talent Market Scout">
-          <Radar className="size-5" aria-hidden />
-        </span>
-        <button onClick={() => setActiveId(null)} aria-label="New brief" title="New brief"
-          className="grid size-9 place-items-center rounded-md text-muted hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-accent">
-          <Plus className="size-5" aria-hidden />
+  const sidebarContent = (
+    <div className="flex h-full flex-col bg-sidebar">
+      <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-line px-4">
+        <button
+          type="button"
+          onClick={startNewBrief}
+          className="flex min-w-0 items-center gap-2.5 text-left focus-visible:outline-2 focus-visible:outline-accent"
+        >
+          <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-ink text-white">
+            <HIcon icon={Radar01Icon} size={15} />
+          </span>
+          <span className="truncate text-[15px] font-bold tracking-[-0.02em] text-ink">
+            Talent Market Scout
+          </span>
         </button>
-        <span aria-current="page" title="Briefs" className="grid size-9 place-items-center rounded-md bg-white text-ink ring-1 ring-line">
-          <Inbox className="size-5" aria-hidden />
-        </span>
-      </nav>
 
-      {/* Briefs list */}
-      <aside className="hidden min-h-0 flex-col border-r border-line lg:flex">
-        <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-4">
-          <h1 className="text-[15px] font-semibold">Briefs</h1>
-          <span className="font-mono text-xs text-muted">{sessions.length}</span>
-        </div>
-        <ul className="flex-1 overflow-y-auto">
-          {sessions.length === 0 && (
-            <li className="px-4 py-6 text-[13px] text-muted">Briefs you run in this tab are listed here.</li>
+        <button
+          type="button"
+          onClick={() => setSidebarOpen(false)}
+          title="Collapse sidebar"
+          aria-label="Collapse sidebar"
+          className="hidden size-8 place-items-center rounded-lg text-muted transition-colors duration-150 ease-out hover:bg-muted-surface hover:text-ink lg:grid"
+        >
+          <HIcon icon={SidebarLeft01Icon} size={17} />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(false)}
+          aria-label="Close menu"
+          className="grid size-8 place-items-center rounded-lg text-muted hover:bg-muted-surface hover:text-ink lg:hidden"
+        >
+          <HIcon icon={Cancel01Icon} size={16} />
+        </button>
+      </div>
+
+      <div className="space-y-2.5 border-b border-line px-3 py-3">
+        <button
+          type="button"
+          onClick={startNewBrief}
+          className={`flex h-9 w-full items-center justify-between gap-2 rounded-lg px-3 text-[13px] font-semibold transition-[background-color,border-color,color,box-shadow] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-accent ${
+            active === null
+              ? "bg-ink text-white shadow-2xs"
+              : "border border-line bg-canvas text-ink shadow-2xs hover:border-line-strong hover:bg-subtle"
+          }`}
+        >
+          <span className="flex items-center gap-2">
+            <HIcon icon={PencilEdit02Icon} size={15} className={active === null ? "text-white" : "text-accent"} />
+            <span>New brief</span>
+          </span>
+          {active !== null && <span className="text-[13px] font-normal text-muted">Compose</span>}
+        </button>
+
+        <div className="relative">
+          <HIcon
+            icon={Search01Icon}
+            size={15}
+            className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted"
+          />
+          <input
+            ref={searchRef}
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search briefs…"
+            aria-label="Search briefs"
+            className="h-9 w-full rounded-lg border border-line bg-canvas pr-10 pl-8 text-[13px] text-ink placeholder:text-muted/80 transition-[border-color,box-shadow] duration-150 ease-out focus:border-accent focus:ring-2 focus:ring-accent-soft focus:outline-none"
+          />
+          {!query && (
+            <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[13px] text-muted/70">
+              ⌘K
+            </span>
           )}
-          {sessions.map((session) => {
-            const status = STATUS[session.status];
+        </div>
+
+        <div role="group" aria-label="Filter briefs" className="grid grid-cols-3 rounded-lg bg-muted-surface/70 p-0.5">
+          {FILTERS.map((item) => {
+            const selected = filter === item;
             return (
-              <li key={session.id} className="border-b border-line">
-                <button onClick={() => setActiveId(session.id)}
-                  className={`flex w-full gap-2.5 border-l-2 px-3 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-accent ${session.id === activeId ? "border-ink bg-surface" : "border-transparent hover:bg-surface"}`}>
-                  <IconTile icon={status.icon} tone={status.tone} size="sm" />
+              <button
+                key={item}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => setFilter(item)}
+                className={`h-7 rounded-md text-[13px] font-medium transition-colors duration-150 ease-out ${
+                  selected ? "bg-canvas text-ink shadow-2xs" : "text-muted hover:text-ink"
+                }`}
+              >
+                {item}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <ul className="flex-1 overflow-y-auto px-2 py-2">
+        {filteredSessions.length === 0 ? (
+          <li className="px-3 py-10 text-center">
+            <HIcon icon={InboxIcon} size={20} className="mx-auto mb-2 text-muted/70" />
+            <p className="text-[13px] text-muted">
+              {sessions.length === 0
+                ? "Briefs you run in this browser appear here."
+                : "No briefs match your current filter."}
+            </p>
+          </li>
+        ) : (
+          filteredSessions.map((session) => {
+            const status = STATUS[session.status];
+            const isSelected = session.id === activeId;
+            const brief = latestBrief(session)?.brief;
+            const title = brief ? titleCase(brief.role) : session.request;
+            const subtitle = brief ? `${brief.location} · ${brief.analysis.posting_count} postings` : preview(session);
+
+            return (
+              <li key={session.id} className="group relative mb-0.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveId(session.id);
+                    setMobileMenuOpen(false);
+                  }}
+                  className={`flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2.5 pr-8 text-left transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-accent ${
+                    isSelected ? "bg-canvas text-ink shadow-2xs ring-1 ring-line" : "hover:bg-canvas/60"
+                  }`}
+                >
+                  <span
+                    className={`mt-1.5 size-2 shrink-0 rounded-full ${DOT_COLORS[status.tone]} ${
+                      session.status === "working" ? "animate-pulse" : ""
+                    }`}
+                    aria-hidden
+                  />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline justify-between gap-2">
-                      <span className="truncate text-[13px] font-medium">{session.request}</span>
-                      <span className="shrink-0 font-mono text-[11px] text-muted">{session.messages[0].at}</span>
+                      <span className={`truncate text-[14px] ${isSelected ? "font-semibold text-ink" : "font-medium text-ink"}`}>
+                        {title}
+                      </span>
+                      <span className="shrink-0 text-[13px] text-muted tabular-nums">
+                        {session.messages[0].at}
+                      </span>
                     </span>
-                    <span className="mt-0.5 block truncate text-xs text-muted">{preview(session)}</span>
+                    <span className="mt-0.5 block truncate text-[13px] text-muted">{subtitle}</span>
                   </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => removeSession(session.id)}
+                  aria-label={`Remove ${title}`}
+                  title="Remove brief"
+                  className="absolute top-2.5 right-1.5 grid size-6 place-items-center rounded text-muted opacity-0 transition-opacity duration-150 ease-out group-hover:opacity-100 hover:bg-muted-surface hover:text-bad focus-visible:opacity-100"
+                >
+                  <HIcon icon={Delete02Icon} size={14} />
                 </button>
               </li>
             );
-          })}
-        </ul>
-      </aside>
+          })
+        )}
+      </ul>
 
-      {/* Conversation */}
-      <main className="flex min-h-0 flex-col bg-surface/50">
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-white px-4">
-          <div className="min-w-0 flex-1">
-            <h2 className="truncate text-[15px] font-semibold">{active ? active.request : "New brief"}</h2>
-            <p className="text-xs text-muted">Talent Market Scout</p>
-          </div>
-          {active && (
-            <span className={`rounded px-2 py-0.5 text-xs font-medium ${PILLS[STATUS[active.status].tone]}`}>{STATUS[active.status].label}</span>
-          )}
-          <button onClick={() => setActiveId(null)} aria-label="New brief"
-            className="grid size-9 place-items-center rounded-md border border-line lg:hidden">
-            <Plus className="size-4" aria-hidden />
+      <div className="flex h-11 shrink-0 items-center justify-between border-t border-line px-4 text-[13px] text-muted">
+        <span>{sessions.length} {sessions.length === 1 ? "brief" : "briefs"}</span>
+        {sessions.length > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              setSessions([]);
+              setActiveId(null);
+            }}
+            className="font-medium text-muted transition-colors duration-150 ease-out hover:text-bad"
+          >
+            Clear all
           </button>
+        )}
+      </div>
+    </div>
+  );
+
+  const gridCols =
+    sidebarOpen && inspectorOpen
+      ? "lg:grid-cols-[276px_minmax(0,1fr)] xl:grid-cols-[276px_minmax(0,1fr)_300px]"
+      : sidebarOpen && !inspectorOpen
+        ? "lg:grid-cols-[276px_minmax(0,1fr)]"
+        : !sidebarOpen && inspectorOpen
+          ? "lg:grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_300px]"
+          : "lg:grid-cols-[minmax(0,1fr)]";
+
+  return (
+    <div className={`grid h-dvh grid-cols-[minmax(0,1fr)] overflow-hidden bg-canvas ${gridCols}`}>
+      {sidebarOpen && (
+        <aside className="hidden min-h-0 border-r border-line lg:block" aria-label="Briefs history">
+          {sidebarContent}
+        </aside>
+      )}
+
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-40 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-ink/30 backdrop-blur-[1px]"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-hidden
+          />
+          <aside className="relative z-10 h-full w-80 max-w-[85vw] border-r border-line bg-sidebar shadow-xl">
+            {sidebarContent}
+          </aside>
+        </div>
+      )}
+
+      <main className="relative flex min-h-0 min-w-0 flex-col bg-canvas">
+        <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line bg-canvas px-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open briefs menu"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-[13px] font-medium text-ink transition-colors duration-150 ease-out hover:bg-subtle lg:hidden"
+            >
+              <HIcon icon={Menu02Icon} size={17} />
+              <span>Briefs</span>
+              {sessions.length > 0 && (
+                <span className="text-[13px] text-muted tabular-nums">({sessions.length})</span>
+              )}
+            </button>
+
+            {!sidebarOpen && (
+              <div className="hidden items-center gap-1 lg:flex">
+                <button
+                  type="button"
+                  onClick={() => setSidebarOpen(true)}
+                  title="Open sidebar"
+                  aria-label="Open sidebar"
+                  className="grid size-8 place-items-center rounded-lg text-muted transition-colors duration-150 ease-out hover:bg-subtle hover:text-ink"
+                >
+                  <HIcon icon={SidebarLeft01Icon} size={17} />
+                </button>
+                {active !== null && (
+                  <button
+                    type="button"
+                    onClick={startNewBrief}
+                    title="New brief"
+                    aria-label="New brief"
+                    className="grid size-8 place-items-center rounded-lg text-accent transition-colors duration-150 ease-out hover:bg-accent-soft"
+                  >
+                    <HIcon icon={PencilEdit02Icon} size={17} />
+                  </button>
+                )}
+              </div>
+            )}
+
+            <h1 className="truncate text-[14px] font-semibold text-ink">
+              {activeBrief
+                ? `${titleCase(activeBrief.role)} · ${activeBrief.location}`
+                : active
+                  ? active.request
+                  : "New market brief"}
+            </h1>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            {active && (
+              <StatusIndicator
+                label={STATUS[active.status].label}
+                tone={STATUS[active.status].tone}
+                pulse={active.status === "working"}
+              />
+            )}
+
+            {active && (
+              <button
+                type="button"
+                onClick={startNewBrief}
+                aria-label="New brief"
+                title="New brief"
+                className="grid size-8 place-items-center rounded-lg text-accent transition-colors duration-150 ease-out hover:bg-accent-soft lg:hidden"
+              >
+                <HIcon icon={PencilEdit02Icon} size={17} />
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setMobileInspectorOpen(true)}
+              aria-label="Open pipeline inspector"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-[13px] font-medium text-muted transition-colors duration-150 ease-out hover:bg-subtle hover:text-ink xl:hidden"
+            >
+              <HIcon icon={SidebarRight01Icon} size={16} />
+              <span className="max-sm:sr-only">Pipeline</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setInspectorOpen((open) => !open)}
+              title={inspectorOpen ? "Collapse pipeline" : "Open pipeline"}
+              aria-label={inspectorOpen ? "Collapse pipeline" : "Open pipeline"}
+              className={`hidden size-8 place-items-center rounded-lg transition-colors duration-150 ease-out xl:grid ${
+                inspectorOpen ? "bg-subtle text-ink" : "text-muted hover:bg-subtle hover:text-ink"
+              }`}
+            >
+              <HIcon icon={SidebarRight01Icon} size={17} />
+            </button>
+          </div>
         </header>
 
-        <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6">
+        <div className="scroll-stable flex-1 overflow-x-hidden overflow-y-auto px-4 pt-6 pb-4 sm:px-8">
           {active ? (
-            <div className="mx-auto max-w-4xl">
+            <div className="mx-auto w-full max-w-4xl min-w-0">
               <Thread session={active} onAnswer={answer} />
             </div>
           ) : (
-            <div className="mx-auto max-w-xl pt-8 sm:pt-16">
-              <IconTile icon={Radar} size="lg" tone="ink" />
-              <h2 className="mt-4 text-2xl font-semibold tracking-tight">Size up a hiring market before you post</h2>
-              <p className="mt-2 text-[14px] text-muted">Type a role and a location. You get back:</p>
-              <ul className="mt-2 space-y-1 text-[14px]">
-                {[
-                  "The salary band to advertise",
-                  "The skills to put first in the job description",
-                  "How hard the role will be to fill",
-                ].map((item) => (
-                  <li key={item} className="flex items-center gap-2">
-                    <Check className="size-4 shrink-0 text-good" aria-hidden /> {item}
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-3 text-[13px] text-muted">
-                If the request is vague, Scout asks you first. Every number links to the job postings it came from.
+            <div className="mx-auto flex max-w-2xl flex-col justify-center py-8 sm:py-14">
+              <h2 className="text-[28px] leading-[1.15] font-semibold tracking-[-0.03em] text-ink sm:text-[34px]">
+                Size up a hiring market before you post.
+              </h2>
+              <p className="mt-3 max-w-[56ch] text-[14px] leading-relaxed text-muted">
+                Enter a role and location below to get advertised pay bands, priority skills, hiring outlook, and verifiable Adzuna postings.
               </p>
-              <p className="mt-6 label">Try an example</p>
-              <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                {EXAMPLES.map(({ request, note }) => (
-                  <button key={request} onClick={() => setDraft(request)}
-                    className="rounded-lg border border-line bg-white px-3 py-2.5 text-left hover:border-ink/40 focus-visible:outline-2 focus-visible:outline-accent">
-                    <p className="text-[13px] font-medium">{request}</p>
-                    <p className="mt-0.5 text-xs text-muted">{note}</p>
-                  </button>
-                ))}
+
+              <div className="mt-8">
+                <p className="mb-2 text-[13px] font-medium text-muted">Try a market query</p>
+                <ul className="divide-y divide-line border-y border-line">
+                  {EXAMPLES.map(({ request, note, icon }) => (
+                    <li key={request}>
+                      <button
+                        type="button"
+                        onClick={() => pickExample(request)}
+                        className="group flex w-full items-center justify-between gap-4 py-3 text-left transition-colors duration-150 ease-out hover:bg-subtle/60 focus-visible:outline-2 focus-visible:outline-accent"
+                      >
+                        <span className="flex min-w-0 items-center gap-3">
+                          <HIcon icon={icon} size={17} className="text-muted group-hover:text-accent" />
+                          <span className="min-w-0">
+                            <span className="block truncate text-[14px] font-medium text-ink group-hover:text-accent">
+                              {request}
+                            </span>
+                            <span className="block truncate text-[13px] text-muted">{note}</span>
+                          </span>
+                        </span>
+                        <HIcon
+                          icon={ArrowRight01Icon}
+                          size={16}
+                          className="text-muted/60 transition-transform duration-150 ease-out group-hover:translate-x-0.5 group-hover:text-accent"
+                        />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               </div>
             </div>
           )}
         </div>
 
-        <form onSubmit={start} className="shrink-0 border-t border-line bg-white px-4 py-3">
-          <div className="mx-auto flex max-w-4xl items-end gap-2 rounded-lg border border-line px-3 py-2 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent-soft">
-            <label htmlFor="request" className="sr-only">Hiring request</label>
-            <textarea id="request" rows={1} value={draft} disabled={locked} placeholder={placeholder}
-              onChange={(e) => setDraft(e.target.value)}
+        <div className="shrink-0 bg-canvas px-4 pt-2 pb-4 sm:px-8 sm:pb-5">
+          <form
+            onSubmit={start}
+            className="mx-auto max-w-4xl rounded-2xl border border-line bg-canvas p-3 shadow-[0_2px_10px_rgba(0,0,0,0.03)] transition-[border-color,box-shadow] duration-150 ease-out focus-within:border-line-strong focus-within:shadow-[0_4px_16px_rgba(0,0,0,0.06)]"
+          >
+            <label htmlFor="request" className="sr-only">
+              Hiring request
+            </label>
+            <textarea
+              ref={inputRef}
+              id="request"
+              rows={1}
+              value={draft}
+              disabled={locked}
+              placeholder={placeholder}
+              onChange={(e) => {
+                setDraft(e.target.value);
+                e.target.style.height = "auto";
+                e.target.style.height = `${Math.min(e.target.scrollHeight, 120)}px`;
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
                   e.currentTarget.form?.requestSubmit();
                 }
               }}
-              className="block min-h-9 flex-1 resize-none bg-transparent py-2 text-[14px] placeholder:text-muted/70 focus:outline-none disabled:cursor-not-allowed" />
-            <button disabled={locked || draft.trim().length < 3} aria-label="Send request"
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md bg-ink px-3 text-[13px] font-medium text-white hover:bg-ink/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-30">
-              Send <SendHorizontal className="size-4" aria-hidden />
-            </button>
-          </div>
-        </form>
+              className={`block max-h-[120px] min-h-10 w-full resize-none bg-transparent px-1 py-1 text-[14px] leading-relaxed text-ink placeholder:text-muted/75 focus:outline-none disabled:cursor-not-allowed ${
+                draft ? "overflow-y-auto" : "overflow-y-hidden"
+              }`}
+            />
+
+            <div className="mt-2 flex items-center justify-between gap-4 pt-1">
+              <span className="text-[13px] text-muted/80 max-sm:hidden">
+                Press Enter to send · Shift+Enter for new line
+              </span>
+              <span className="text-[13px] text-muted/80 sm:hidden">Role and location</span>
+
+              <button
+                type="submit"
+                disabled={!canSend}
+                aria-label="Send request"
+                className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-xl px-3 text-[13px] font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed ${
+                  canSend ? "bg-ink text-white hover:bg-[#26282e]" : "bg-muted-surface text-muted"
+                }`}
+              >
+                <span>Scout</span>
+                <HIcon icon={ArrowUp02Icon} size={15} />
+              </button>
+            </div>
+          </form>
+        </div>
       </main>
 
-      {/* Brief details */}
-      <aside className="hidden min-h-0 overflow-y-auto border-l border-line xl:block">
-        <DetailsPanel session={active} />
-      </aside>
+      {inspectorOpen && (
+        <aside className="hidden min-h-0 border-l border-line xl:block" aria-label="Pipeline inspector">
+          <DetailsPanel session={active} />
+        </aside>
+      )}
+
+      {mobileInspectorOpen && (
+        <div className="fixed inset-0 z-40 flex justify-end xl:hidden">
+          <div
+            className="fixed inset-0 bg-ink/30 backdrop-blur-[1px]"
+            onClick={() => setMobileInspectorOpen(false)}
+            aria-hidden
+          />
+          <aside className="relative z-10 flex h-full w-80 max-w-[85vw] flex-col border-l border-line bg-canvas shadow-xl">
+            <div className="flex items-center justify-between border-b border-line px-4 py-2.5 xl:hidden">
+              <span className="text-[14px] font-semibold text-ink">Pipeline</span>
+              <button
+                type="button"
+                onClick={() => setMobileInspectorOpen(false)}
+                aria-label="Close inspector"
+                className="grid size-8 place-items-center rounded-lg text-muted hover:bg-subtle hover:text-ink"
+              >
+                <HIcon icon={Cancel01Icon} size={16} />
+              </button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <DetailsPanel session={active} />
+            </div>
+          </aside>
+        </div>
+      )}
     </div>
   );
 }

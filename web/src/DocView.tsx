@@ -1,8 +1,8 @@
-import { ChevronRight, Download } from "lucide-react";
+import { ArrowRight01Icon, Download01Icon, File02Icon, SourceCodeIcon } from "@hugeicons/core-free-icons";
 import { useState, type ReactNode } from "react";
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { CopyButton, SECONDARY_BUTTON, download } from "./ui";
+import { CopyButton, GHOST_BUTTON, HIcon, download } from "./ui";
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 
@@ -18,12 +18,11 @@ function Value({ value }: { value: Json }) {
     }
     return <span className="text-good">"{value}"</span>;
   }
-  if (typeof value === "number") return <span className="text-accent">{value}</span>;
+  if (typeof value === "number") return <span className="text-run">{value}</span>;
   if (typeof value === "boolean") return <span className="text-warn">{String(value)}</span>;
   return null;
 }
 
-// One key of the tree; objects and arrays fold open and closed
 function Node({ name, value, depth }: { name: string | null; value: Json; depth: number }) {
   const [open, setOpen] = useState(depth < 2);
   const key = name !== null && <span className="text-ink">{name}: </span>;
@@ -35,17 +34,27 @@ function Node({ name, value, depth }: { name: string | null; value: Json; depth:
       </div>
     );
   }
-  const entries = Array.isArray(value) ? value.map((item, index) => [String(index), item] as const) : Object.entries(value);
+  const entries = Array.isArray(value)
+    ? value.map((item, index) => [String(index), item] as const)
+    : Object.entries(value);
   const [start, end] = Array.isArray(value) ? ["[", "]"] : ["{", "}"];
   const size = `${entries.length} ${Array.isArray(value) ? "items" : "keys"}`;
   return (
     <div>
-      <button onClick={() => setOpen(!open)} className="flex items-center text-left hover:bg-surface">
-        <ChevronRight className={`size-4 shrink-0 text-muted transition ${open ? "rotate-90" : ""}`} aria-hidden />
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-center rounded px-1 text-left transition-colors duration-150 ease-out hover:bg-subtle"
+      >
+        <HIcon
+          icon={ArrowRight01Icon}
+          size={14}
+          className={`text-muted transition-transform duration-150 ease-out ${open ? "rotate-90" : ""}`}
+        />
         <span className="ml-1">
           {key}
           <span className="text-muted">{open ? start : `${start}…${end}`}</span>
-          {!open && <span className="ml-2 text-muted/70">{size}</span>}
+          {!open && <span className="ml-2 text-muted/80">{size}</span>}
         </span>
       </button>
       {open && (
@@ -60,52 +69,82 @@ function Node({ name, value, depth }: { name: string | null; value: Json; depth:
   );
 }
 
-// Styles for the rendered Markdown, kept close to the brief's own look
 const MARKDOWN: Components = {
-  h1: ({ children }) => <h1 className="mb-3 text-lg font-semibold">{children}</h1>,
-  h2: ({ children }) => <h2 className="mt-5 mb-2 border-b border-line pb-1 text-[15px] font-semibold">{children}</h2>,
-  h3: ({ children }) => <h3 className="mt-4 mb-1.5 font-semibold">{children}</h3>,
-  p: ({ children }) => <p className="my-2 leading-relaxed">{children}</p>,
-  ul: ({ children }) => <ul className="my-2 list-disc space-y-1 pl-5">{children}</ul>,
-  ol: ({ children }) => <ol className="my-2 list-decimal space-y-1 pl-5">{children}</ol>,
+  h1: ({ children }) => <h1 className="mb-3 text-[20px] font-semibold tracking-tight text-ink">{children}</h1>,
+  h2: ({ children }) => (
+    <h2 className="mt-6 mb-2.5 border-b border-line pb-1.5 text-[16px] font-semibold text-ink">{children}</h2>
+  ),
+  h3: ({ children }) => <h3 className="mt-4 mb-1.5 text-[14px] font-semibold text-ink">{children}</h3>,
+  p: ({ children }) => <p className="my-2.5 text-[14px] leading-relaxed text-ink">{children}</p>,
+  ul: ({ children }) => <ul className="my-2.5 list-disc space-y-1.5 pl-5 text-[14px]">{children}</ul>,
+  ol: ({ children }) => <ol className="my-2.5 list-decimal space-y-1.5 pl-5 text-[14px]">{children}</ol>,
   a: ({ href, children }) => (
     <a href={href} target="_blank" rel="noreferrer" className="break-all text-accent hover:underline">
       {children}
     </a>
   ),
-  code: ({ children }) => <code className="rounded bg-surface px-1 font-mono text-[12px]">{children}</code>,
-  table: ({ children }) => <table className="my-3 w-full border-collapse text-[13px]">{children}</table>,
-  th: ({ children }) => <th className="border border-line bg-surface px-2 py-1 text-left font-medium">{children}</th>,
-  td: ({ children }) => <td className="border border-line px-2 py-1">{children}</td>,
+  code: ({ children }) => <code className="rounded bg-subtle px-1.5 py-0.5 font-mono text-[13px]">{children}</code>,
+  table: ({ children }) => (
+    <div className="my-3 overflow-x-auto border-y border-line">
+      <table className="w-full border-collapse text-[13px]">{children}</table>
+    </div>
+  ),
+  th: ({ children }) => (
+    <th className="border-b border-line bg-subtle/60 px-3 py-2 text-left font-semibold text-ink">{children}</th>
+  ),
+  td: ({ children }) => <td className="border-b border-line/70 px-3 py-2 text-ink last:border-b-0">{children}</td>,
 };
 
-// A file of the brief: formatted or raw view, with copy and download
-function DocView({ name, text, type, formatted }: { name: string; text: string; type: string; formatted: ReactNode }) {
+function DocView({
+  name,
+  text,
+  type,
+  isJson,
+  formatted,
+}: {
+  name: string;
+  text: string;
+  type: string;
+  isJson?: boolean;
+  formatted: ReactNode;
+}) {
   const [raw, setRaw] = useState(false);
   return (
-    <section className="overflow-hidden rounded-lg border border-line bg-white">
-      <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
-        <span className="flex-1 truncate font-mono text-xs text-muted max-sm:hidden">{name}</span>
-        <div role="group" aria-label="View" className="flex rounded-md border border-line p-0.5">
-          {["Formatted", "Raw"].map((view) => (
-            <button
-              key={view}
-              aria-pressed={raw === (view === "Raw")}
-              onClick={() => setRaw(view === "Raw")}
-              className={`h-7 rounded px-2.5 text-xs font-medium ${raw === (view === "Raw") ? "bg-ink text-white" : "text-muted hover:text-ink"}`}
-            >
-              {view}
-            </button>
-          ))}
+    <section className="min-w-0 bg-canvas">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line py-3">
+        <span className="inline-flex min-w-0 items-center gap-2 truncate font-mono text-[13px] text-muted">
+          <HIcon icon={isJson ? SourceCodeIcon : File02Icon} size={15} className="text-muted" />
+          <span className="truncate">{name}</span>
+        </span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <div role="group" aria-label="View format" className="inline-flex rounded-lg bg-subtle p-0.5">
+            {["Formatted", "Raw"].map((view) => {
+              const active = raw === (view === "Raw");
+              return (
+                <button
+                  key={view}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setRaw(view === "Raw")}
+                  className={`h-7 rounded-md px-2.5 text-[13px] font-medium transition-colors duration-150 ease-out ${
+                    active ? "bg-canvas text-ink shadow-2xs" : "text-muted hover:text-ink"
+                  }`}
+                >
+                  {view}
+                </button>
+              );
+            })}
+          </div>
+          <CopyButton text={text} />
+          <button type="button" className={GHOST_BUTTON} onClick={() => download(name, text, type)}>
+            <HIcon icon={Download01Icon} size={15} className="text-muted" />
+            <span>Download</span>
+          </button>
         </div>
-        <CopyButton text={text} />
-        <button className={SECONDARY_BUTTON} onClick={() => download(name, text, type)}>
-          <Download className="size-4" aria-hidden /> <span className="max-sm:sr-only">Download</span>
-        </button>
       </div>
-      <div className="max-h-[36rem] overflow-auto">
+      <div className="overflow-x-auto">
         {raw ? (
-          <pre className="bg-surface p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap">{text}</pre>
+          <pre className="py-4 font-mono text-[13px] leading-relaxed whitespace-pre-wrap text-ink">{text}</pre>
         ) : (
           formatted
         )}
@@ -121,8 +160,9 @@ export function JsonView({ name, data }: { name: string; data: object }) {
       name={name}
       text={text}
       type="application/json"
+      isJson
       formatted={
-        <div className="p-3 font-mono text-xs leading-6">
+        <div className="py-4 font-mono text-[13px] leading-6">
           <Node name={null} value={data as Json} depth={0} />
         </div>
       }
@@ -137,7 +177,7 @@ export function MarkdownView({ name, text }: { name: string; text: string }) {
       text={text}
       type="text/markdown"
       formatted={
-        <article className="max-w-3xl px-6 py-5 text-[14px]">
+        <article className="max-w-[68ch] py-5 text-[14px]">
           <Markdown remarkPlugins={[remarkGfm]} components={MARKDOWN}>
             {text}
           </Markdown>

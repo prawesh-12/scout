@@ -1,29 +1,85 @@
 @import "tailwindcss";
 
-/* Slate ink on a cool off-white, one indigo accent, muted colours that only carry meaning */
 @theme {
-  --color-ink: #1b2230;
-  --color-muted: #5d6675;
-  --color-line: #e2e5ea;
-  --color-surface: #f5f6f8;
-  --color-accent: #3451d1;
-  --color-accent-soft: #eef1fd;
-  --color-good: oklch(52% 0.12 150);
-  --color-good-soft: oklch(96% 0.03 150);
-  --color-warn: oklch(55% 0.13 70);
-  --color-warn-soft: oklch(96% 0.04 80);
-  --color-bad: oklch(52% 0.15 25);
-  --color-bad-soft: oklch(96% 0.03 25);
-  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --color-canvas: #ffffff;
+  --color-sidebar: #f7f7f5;
+  --color-subtle: #f4f4f1;
+  --color-muted-surface: #ebebe7;
+  --color-line: #e7e7e2;
+  --color-line-strong: #d3d3cc;
+  --color-ink: #141518;
+  --color-muted: #5c6068;
+  --color-accent: #c84018;
+  --color-accent-bright: #e25328;
+  --color-accent-soft: #fff3ee;
+  --color-good: #157a3c;
+  --color-good-soft: #edf9f2;
+  --color-good-line: #bde8ce;
+  --color-warn: #a65208;
+  --color-warn-soft: #fff8eb;
+  --color-warn-line: #fde0a6;
+  --color-bad: #b91c1c;
+  --color-bad-soft: #fef2f2;
+  --color-bad-line: #fecaca;
+  --color-run: #2451c7;
+  --color-run-soft: #eff4ff;
+  --color-run-line: #c7d7fe;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
-body {
-  @apply bg-surface text-[14px] text-ink antialiased;
-  font-feature-settings: "tnum";
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-[14px] text-ink antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
 }
 
-/* Small field labels, in sentence case */
-.label {
-  @apply text-xs font-medium text-muted;
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.scroll-stable {
+  scrollbar-gutter: stable;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #dcdcd4;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #c0c0b6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

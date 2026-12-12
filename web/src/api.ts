@@ -1,4 +1,3 @@
-// Mirrors the Pydantic models in scout/schemas.py that the API returns
 export type Insight = {
   finding: string;
   posting_count: number;

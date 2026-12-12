@@ -1,81 +1,155 @@
-import { Check, CircleAlert, CircleCheck, CircleDot, Copy, type LucideIcon } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
+import {
+  AlertCircleIcon,
+  ArrowUpRight01Icon,
+  CheckmarkCircle02Icon,
+  Copy01Icon,
+  RecordIcon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons";
+import { useState } from "react";
 import type { Insight } from "./api";
 
-// One button system: ink for the main action, outline for everything else
-const BUTTON =
-  "relative inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 " +
-  "text-[13px] font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 " +
-  "focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40";
-export const PRIMARY_BUTTON = `${BUTTON} bg-ink text-white hover:bg-ink/85`;
-export const SECONDARY_BUTTON = `${BUTTON} border border-line bg-white text-ink hover:bg-surface`;
+export function HIcon({
+  icon,
+  size = 16,
+  strokeWidth = 1.75,
+  className = "",
+}: {
+  icon: IconSvgElement;
+  size?: number;
+  strokeWidth?: number;
+  className?: string;
+}) {
+  return (
+    <HugeiconsIcon
+      icon={icon}
+      size={size}
+      strokeWidth={strokeWidth}
+      className={`shrink-0 ${className}`}
+      aria-hidden="true"
+    />
+  );
+}
 
-export type Tone = "neutral" | "accent" | "ink" | "good" | "warn" | "bad";
-const TONES: Record<Tone, string> = {
-  neutral: "bg-surface text-muted",
-  accent: "bg-accent-soft text-accent",
-  ink: "bg-ink text-white",
-  good: "bg-good-soft text-good",
-  warn: "bg-warn-soft text-warn",
-  bad: "bg-bad-soft text-bad",
+const BUTTON_BASE =
+  "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 " +
+  "text-[14px] font-medium transition-[background-color,border-color,color,opacity] duration-150 ease-out " +
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent " +
+  "disabled:cursor-not-allowed disabled:opacity-40";
+
+export const PRIMARY_BUTTON = `${BUTTON_BASE} bg-ink text-white hover:bg-[#26282e]`;
+export const SECONDARY_BUTTON = `${BUTTON_BASE} border border-line bg-canvas text-ink hover:border-line-strong hover:bg-subtle`;
+export const GHOST_BUTTON =
+  "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 " +
+  "text-[13px] font-medium text-muted transition-[background-color,color] duration-150 ease-out " +
+  "hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+
+export type Tone = "neutral" | "accent" | "run" | "good" | "warn" | "bad";
+
+const DOT_TONES: Record<Tone, string> = {
+  neutral: "bg-muted",
+  accent: "bg-accent-bright",
+  run: "bg-run",
+  good: "bg-good",
+  warn: "bg-warn",
+  bad: "bg-bad",
 };
 
-// An icon on a tinted square, used for list rows, headers and statuses
-export function IconTile({ icon: Icon, size = "md", tone = "neutral" }: { icon: LucideIcon; size?: "sm" | "md" | "lg"; tone?: Tone }) {
-  const sizes = { sm: "size-7 [&>svg]:size-4", md: "size-8 [&>svg]:size-[18px]", lg: "size-10 [&>svg]:size-5" };
+const TEXT_TONES: Record<Tone, string> = {
+  neutral: "text-muted",
+  accent: "text-accent",
+  run: "text-run",
+  good: "text-good",
+  warn: "text-warn",
+  bad: "text-bad",
+};
+
+export function StatusIndicator({
+  label,
+  tone = "neutral",
+  pulse = false,
+}: {
+  label: string;
+  tone?: Tone;
+  pulse?: boolean;
+}) {
   return (
-    <span className={`grid shrink-0 place-items-center rounded-md ${sizes[size]} ${TONES[tone]}`}>
-      <Icon aria-hidden />
+    <span className={`inline-flex items-center gap-2 text-[13px] font-medium ${TEXT_TONES[tone]}`}>
+      <span className="relative flex size-2 shrink-0 items-center justify-center" aria-hidden>
+        {pulse && <span className={`absolute inline-flex size-full animate-ping rounded-full opacity-60 ${DOT_TONES[tone]}`} />}
+        <span className={`relative inline-flex size-2 rounded-full ${DOT_TONES[tone]}`} />
+      </span>
+      {label}
     </span>
   );
 }
 
-export function Panel({ title, icon: Icon, action, children }: { title: string; icon: LucideIcon; action?: ReactNode; children: ReactNode }) {
-  return (
-    <section className="rounded-lg border border-line bg-white">
-      <div className="flex h-11 items-center gap-2 border-b border-line px-4">
-        <Icon className="size-4 text-muted" aria-hidden />
-        <h3 className="flex-1 text-[13px] font-semibold">{title}</h3>
-        {action}
-      </div>
-      <div className="p-4">{children}</div>
-    </section>
-  );
-}
-
-const CONFIDENCE = {
-  High: { style: "bg-good-soft text-good", icon: CircleCheck },
-  Medium: { style: "bg-warn-soft text-warn", icon: CircleDot },
-  Low: { style: "bg-surface text-muted", icon: CircleAlert },
+const CONFIDENCE: Record<Insight["confidence"], { color: string; icon: IconSvgElement; label: string }> = {
+  High: { color: "text-good", icon: CheckmarkCircle02Icon, label: "High confidence" },
+  Medium: { color: "text-warn", icon: RecordIcon, label: "Medium confidence" },
+  Low: { color: "text-muted", icon: AlertCircleIcon, label: "Low confidence" },
 };
 
-// Icon plus word, so the level never depends on colour alone
-export function ConfidenceBadge({ level }: { level: Insight["confidence"] }) {
-  const { style, icon: Icon } = CONFIDENCE[level];
+export function ConfidenceIndicator({ level }: { level: Insight["confidence"] }) {
+  const { color, icon, label } = CONFIDENCE[level];
   return (
-    <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium ${style}`}>
-      <Icon className="size-3.5" aria-hidden />
-      {level}
+    <span className={`inline-flex items-center gap-1.5 text-[13px] font-medium ${color}`}>
+      <HIcon icon={icon} size={15} />
+      {label}
     </span>
   );
 }
 
-export function SourceLinks({ ids, sources }: { ids: string[]; sources: Record<string, string> }) {
+export function SourceLinks({
+  ids,
+  sources,
+  limit = 18,
+}: {
+  ids: string[];
+  sources: Record<string, string>;
+  limit?: number;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const visible = expanded ? ids : ids.slice(0, limit);
+  const remaining = ids.length - visible.length;
+
   return (
-    <ul className="flex flex-wrap gap-1.5">
-      {ids.map((id) => (
-        <li key={id}>
-          <a
-            href={sources[id]}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-block rounded border border-line px-1.5 py-0.5 font-mono text-xs text-muted hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            {id} ↗
-          </a>
-        </li>
-      ))}
-    </ul>
+    <div className="space-y-2.5">
+      <ul className="flex flex-wrap gap-x-3 gap-y-1.5">
+        {visible.map((id) => (
+          <li key={id}>
+            <a
+              href={sources[id]}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-0.5 rounded-md bg-subtle px-2 py-0.5 font-mono text-[13px] text-muted transition-colors duration-150 ease-out hover:bg-muted-surface hover:text-accent focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              {id}
+              <HIcon icon={ArrowUpRight01Icon} size={13} className="opacity-70" />
+            </a>
+          </li>
+        ))}
+      </ul>
+      {remaining > 0 && (
+        <button
+          type="button"
+          onClick={() => setExpanded(true)}
+          className="text-[13px] font-medium text-accent transition-colors duration-150 ease-out hover:underline"
+        >
+          Show {remaining} more source postings
+        </button>
+      )}
+      {expanded && ids.length > limit && (
+        <button
+          type="button"
+          onClick={() => setExpanded(false)}
+          className="text-[13px] font-medium text-muted transition-colors duration-150 ease-out hover:text-ink"
+        >
+          Collapse list
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -86,10 +160,10 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   }
-  const Icon = copied ? Check : Copy;
   return (
-    <button className={SECONDARY_BUTTON} onClick={copy}>
-      <Icon className="size-4" aria-hidden /> <span className="max-sm:sr-only">{copied ? "Copied" : label}</span>
+    <button type="button" className={GHOST_BUTTON} onClick={copy}>
+      <HIcon icon={copied ? Tick02Icon : Copy01Icon} size={15} className={copied ? "text-good" : "text-muted"} />
+      <span>{copied ? "Copied" : label}</span>
     </button>
   );
 }
@@ -106,7 +180,6 @@ export function fileName(role: string, location: string) {
   return `${role}-${location}`.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 }
 
-// The model sometimes returns titles in lower case; capitalise only those
 export function titleCase(text: string) {
   if (text !== text.toLowerCase()) return text;
   return text.replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
