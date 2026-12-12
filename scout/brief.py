@@ -6,6 +6,7 @@ from langchain_core.language_models import BaseChatModel
 
 from scout.insights import build_insights, salary_band
 from scout.prompts import BRIEF_PROMPT
+from scout.providers import structured
 from scout.schemas import AgentState, BriefDraft, MarketBrief, Recommendation
 
 ASSUMPTIONS = [
@@ -75,7 +76,7 @@ def build_brief(state: AgentState, model: BaseChatModel) -> AgentState:
         "search_fell_short": shortfall,
     }
     messages = [("system", BRIEF_PROMPT), ("human", json.dumps(details))]
-    draft = model.with_structured_output(BriefDraft).invoke(messages)
+    draft = structured(model, BriefDraft).invoke(messages)
     if draft is None:
         raise OutputParserException("No brief returned")
 

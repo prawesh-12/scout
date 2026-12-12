@@ -3,6 +3,7 @@ from langchain_core.language_models import BaseChatModel
 from langgraph.types import interrupt
 
 from scout.prompts import INTAKE_PROMPT, TITLE_PROMPT
+from scout.providers import structured
 from scout.schemas import AgentState, HiringRequest, SearchPlan, TitleOptions
 
 MAX_CLARIFICATION_ROUNDS = 2
@@ -22,7 +23,7 @@ def read_request(state: AgentState, model: BaseChatModel) -> AgentState:
     history = state.get("clarifications", [])
     details = f"Request: {state['original_request']}\nPrior answers: {history}"
     messages = [("system", INTAKE_PROMPT), ("human", details)]
-    request = model.with_structured_output(HiringRequest).invoke(messages)
+    request = structured(model, HiringRequest).invoke(messages)
     if request is None:
         raise OutputParserException("No hiring request returned")
 
@@ -44,7 +45,7 @@ def ask_questions(state: AgentState) -> AgentState:
 def plan_search(state: AgentState, model: BaseChatModel) -> AgentState:
     request = state["hiring_request"]
     messages = [("system", TITLE_PROMPT), ("human", request.model_dump_json())]
-    options = model.with_structured_output(TitleOptions).invoke(messages)
+    options = structured(model, TitleOptions).invoke(messages)
     if options is None:
         raise OutputParserException("No search options returned")
 

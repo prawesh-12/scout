@@ -11,7 +11,8 @@ from scout.schemas import JobPosting
 def parse_posting(row: dict) -> JobPosting:
     return JobPosting(
         source_id=str(row["id"]),
-        url=row.get("redirect_url") or "",
+        # Drop tracking parameters: they repeat per search and carry the app ID
+        url=(row.get("redirect_url") or "").split("?")[0],
         title=row["title"],
         employer=(row.get("company") or {}).get("display_name"),
         location=row["location"]["display_name"],

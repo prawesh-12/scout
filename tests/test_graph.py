@@ -127,3 +127,10 @@ def test_first_search_failure_stops_without_brief(monkeypatch):
     result = graph.invoke(CLEAR, THREAD)
     assert "403" in result["stop_reason"]
     assert "brief" not in result
+
+
+def test_malformed_model_reply_is_retried_once(monkeypatch):
+    broken = ("HiringRequest", {"role": "Data Analyst"})  # Required fields missing
+    graph, _ = offline_graph(monkeypatch, [broken, intake(None, "Texas", "us", ["Q?"])])
+    result = graph.invoke(VAGUE, THREAD)
+    assert result["__interrupt__"][0].value == ["Q?"]

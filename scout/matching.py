@@ -14,12 +14,11 @@ def merge_postings(
 ) -> list[JobPosting]:
     postings = previous.copy()
     ids = {job.source_id for job in previous}
-    urls = {job.url.split("?")[0] for job in previous if job.url}
+    urls = {job.url for job in previous if job.url}
     location_terms = match_terms(plan.location.split(",")[0])
     titles = [match_terms(title) for title in plan.titles]
     for job in incoming:
-        url = job.url.split("?")[0]
-        if job.source_id in ids or url in urls:
+        if job.source_id in ids or job.url in urls:
             continue
         if not location_terms.issubset(match_terms(job.location)):
             continue
@@ -27,7 +26,7 @@ def merge_postings(
         if not any(title and title.issubset(job_terms) for title in titles):
             continue
         ids.add(job.source_id)
-        if url:
-            urls.add(url)
+        if job.url:
+            urls.add(job.url)
         postings.append(job)
     return postings

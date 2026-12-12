@@ -36,6 +36,9 @@ class DraftModel:
     def with_structured_output(self, schema):
         return self
 
+    def with_retry(self, **kwargs):
+        return self
+
     def invoke(self, messages):
         outlook = HiringOutlook(rating="Competitive", reason="Many employers hiring.")
         return BriefDraft(

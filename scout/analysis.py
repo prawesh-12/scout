@@ -12,6 +12,7 @@ from scout.metrics import (
     rank_groups,
 )
 from scout.prompts import FACTS_PROMPT
+from scout.providers import structured
 from scout.schemas import (
     AgentState,
     JobPosting,
@@ -28,7 +29,7 @@ CURRENCIES = {"in": "INR", "us": "USD", "gb": "GBP", "ca": "CAD", "au": "AUD"}
 def extract_posting_facts(
     postings: list[JobPosting], model: BaseChatModel
 ) -> dict[str, PostingFacts]:
-    extractor = model.with_structured_output(PostingFactsBatch)
+    extractor = structured(model, PostingFactsBatch)
     facts = {}
     for start in range(0, len(postings), BATCH_SIZE):
         batch = postings[start : start + BATCH_SIZE]

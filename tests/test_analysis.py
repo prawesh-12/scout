@@ -33,6 +33,9 @@ class EchoModel:
     def with_structured_output(self, schema):
         return self
 
+    def with_retry(self, **kwargs):
+        return self
+
     def invoke(self, messages):
         rows = json.loads(messages[1][1])
         self.batch_sizes.append(len(rows))
