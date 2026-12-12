@@ -34,7 +34,7 @@ Use a model available to your account that supports tool calls. Run `.venv/bin/p
 
 - **Pay disclosure** is postings with advertised pay divided by all relevant postings. Adzuna's estimated salaries do not count.
 - **Comparable pay** uses one annual amount per posting in the search country's currency. A range counts as its midpoint. Hourly pay is multiplied by 40 hours × 52 weeks and monthly pay by 12. The median and middle 50% use Python's inclusive quartiles.
-- **Recent** means posted in the last 7 days. Postings without a readable date are counted separately.
+- **Recent** means posted in the last 7 days. A posting without a readable date is not counted as recent.
 - **Confidence** depends on the postings behind each insight: Low below 5, Medium from 5 to 19, High from 20. These cutoffs separate a handful of examples from a repeated pattern. They are not a statistical test. If the search ended below its target, every tag drops one level. A pay insight is based on the postings with pay, not all postings.
 - The brief's JSON maps every posting ID to its source link, so each insight can be traced back to its postings.
 

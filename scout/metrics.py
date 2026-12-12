@@ -57,14 +57,13 @@ def count_skills(facts: list[PostingFacts]) -> list[NameCount]:
     return rank_groups(groups)
 
 
-def count_recent(postings: list[JobPosting], today: date) -> tuple[int, int]:
-    recent = undated = 0
+def count_recent(postings: list[JobPosting], today: date) -> int:
+    recent = 0
     for job in postings:
         try:
             posted = date.fromisoformat((job.created or "")[:10])
-        except ValueError:
-            undated += 1
+        except ValueError:  # Missing or unreadable date: not counted as recent
             continue
         if (today - posted).days <= RECENT_DAYS:
             recent += 1
-    return recent, undated
+    return recent

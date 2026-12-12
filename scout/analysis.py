@@ -22,7 +22,6 @@ from scout.schemas import (
 )
 
 BATCH_SIZE = 40  # Keeps each request well inside small context and rate limits
-DESCRIPTION_CHARS = 600
 CURRENCIES = {"in": "INR", "us": "USD", "gb": "GBP", "ca": "CAD", "au": "AUD"}
 
 
@@ -37,7 +36,7 @@ def extract_posting_facts(
             {
                 "source_id": job.source_id,
                 "title": job.title,
-                "text": job.description[:DESCRIPTION_CHARS],
+                "text": job.description,  # Adzuna sends a short snippet
             }
             for job in batch
         ]
@@ -83,13 +82,11 @@ def analyse_postings(state: AgentState, model: BaseChatModel) -> AgentState:
         )
 
     today = date.today()
-    recent, undated = count_recent(postings, today)
     analysis = MarketAnalysis(
         search_date=today.isoformat(),
         posting_count=len(postings),
         target=plan.target,
-        recent_count=recent,
-        undated_count=undated,
+        recent_count=count_recent(postings, today),
         top_employers=rank_groups(employers),
         pay=pay,
         top_skills=count_skills(list(facts.values())),

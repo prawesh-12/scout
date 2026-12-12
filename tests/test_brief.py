@@ -50,7 +50,6 @@ def state_for(count, pay=True, target=30):
         posting_count=count,
         target=target,
         recent_count=count,
-        undated_count=0,
         top_employers=[NameCount(name="Acme", count=2, source_ids=ids[:2])],
         pay=PayStats(
             currency="INR", median=80000, p25=70000, p75=90000, source_ids=ids[:3]

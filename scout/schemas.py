@@ -67,7 +67,6 @@ class MarketAnalysis(BaseModel):
     posting_count: int
     target: int
     recent_count: int
-    undated_count: int
     top_employers: list[NameCount]
     pay: PayStats | None
     top_skills: list[NameCount]

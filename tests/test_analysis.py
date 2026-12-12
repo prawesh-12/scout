@@ -78,7 +78,7 @@ def test_skill_spellings_merge_and_count_once_per_posting():
     assert counts == {"PostgreSQL": ["1", "2"], "sql": ["2", "3"]}
 
 
-def test_missing_and_bad_dates_are_counted_separately():
+def test_only_dated_postings_from_the_last_week_are_recent():
     today = date(2026, 12, 13)
     postings = [
         posting(1, created="2026-12-10T08:00:00Z"),
@@ -86,7 +86,7 @@ def test_missing_and_bad_dates_are_counted_separately():
         posting(3, created=None),
         posting(4, created="not a date"),
     ]
-    assert count_recent(postings, today) == (1, 2)
+    assert count_recent(postings, today) == 1
 
 
 def test_201_postings_use_batches_and_one_median():
