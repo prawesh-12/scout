@@ -88,18 +88,6 @@ def test_sparse_search_keeps_unique_matches_across_three_rounds(monkeypatch):
     assert any("below the target" in note for note in brief.run_notes)
 
 
-def test_wrong_location_is_blocked_before_http_request(monkeypatch):
-    replies = [
-        intake(),
-        ("TitleOptions", {"alternatives": ["Data Specialist"]}),
-        search(location="Delhi"),
-    ]
-    graph, searches = offline_graph(monkeypatch, replies)
-    result = graph.invoke(CLEAR, THREAD)
-    assert result["stop_reason"]
-    assert not searches
-
-
 def test_failed_retry_analyses_earlier_matches(monkeypatch):
     replies = [
         intake(),
@@ -134,3 +122,19 @@ def test_malformed_model_reply_is_retried_once(monkeypatch):
     graph, _ = offline_graph(monkeypatch, [broken, intake(None, "Texas", "us", ["Q?"])])
     result = graph.invoke(VAGUE, THREAD)
     assert result["__interrupt__"][0].value == ["Q?"]
+
+
+def test_search_keeps_plan_filters_when_model_changes_them(monkeypatch):
+    replies = [
+        intake(),
+        ("TitleOptions", {"alternatives": ["Data Specialist"]}),
+        search("Something Else", "Mumbai", "us", 90),
+        facts(range(20)),
+        facts(range(20, 30)),
+        draft(),
+    ]
+    graph, searches = offline_graph(monkeypatch, replies, [range(30)])
+    result = graph.invoke(CLEAR, THREAD)
+    assert searches[0]["what"] == "Data Analyst"
+    assert searches[0]["where"] == "Bangalore"
+    assert result["brief"].analysis.posting_count == 30

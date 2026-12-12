@@ -85,9 +85,16 @@ function buildSteps(session: Session | null): Step[] {
   steps[2].details = session.searchNotes;
 
   if (session.status === "stopped") {
-    const stoppedAtIntake = asked && session.searchNotes.length === 0;
-    if (stoppedAtIntake) steps[1].state = "stopped";
-    else steps[2].state = "stopped";
+    // The intake stop is the only one that asks for a new request (see scout/request.py)
+    const stop = session.messages.findLast((m) => m.kind === "stopped");
+    const reason = stop?.kind === "stopped" ? stop.message : "";
+    if (reason.startsWith("I still need")) {
+      steps[1].state = "stopped";
+      steps[1].details = [reason];
+    } else {
+      steps[2].state = "stopped";
+      steps[2].details = [...session.searchNotes, reason];
+    }
     return steps;
   }
 
