@@ -4,6 +4,7 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.tools import ToolException
 
 from scout.adzuna import search_jobs
+from scout.prompts import SEARCH_PROMPT
 from scout.schemas import AgentState, JobPosting, SearchPlan
 
 MAX_BROADENINGS = 2
@@ -53,10 +54,12 @@ def collect_postings(state: AgentState, model: BaseChatModel) -> AgentState:
     titles = plan.titles[:1]
     if state["broaden_count"] and len(plan.titles) > 1:
         titles = plan.titles[1:]
-    prompt = (
-        f"Call search_jobs once. Pick one title from {titles!r}. "
-        f"Use location={plan.location!r}, country={plan.country!r}, days_back={plan.days_back}. "
-        f"Respect the request: {state['hiring_request'].model_dump_json()}"
+    prompt = SEARCH_PROMPT.format(
+        titles=titles,
+        location=plan.location,
+        country=plan.country,
+        days_back=plan.days_back,
+        request=state["hiring_request"].model_dump_json(),
     )
     message = model.bind_tools([search_jobs], tool_choice="search_jobs").invoke(prompt)
     if len(message.tool_calls) != 1 or message.tool_calls[0]["name"] != "search_jobs":

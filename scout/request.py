@@ -2,37 +2,38 @@ from langchain_core.exceptions import OutputParserException
 from langchain_core.language_models import BaseChatModel
 from langgraph.types import interrupt
 
+from scout.prompts import INTAKE_PROMPT, TITLE_PROMPT
 from scout.schemas import AgentState, HiringRequest, SearchPlan, TitleOptions
+
+MAX_CLARIFICATION_ROUNDS = 2
+
+
+def clarification_questions(request: HiringRequest) -> list[str]:
+    if request.questions:
+        return request.questions
+    if not request.role:
+        return ["Which job title should I search for?"]
+    if not request.location or not request.country:
+        return ["Which city or region and country should I search?"]
+    return []
 
 
 def read_request(state: AgentState, model: BaseChatModel) -> AgentState:
-    prompt = """Extract the hiring request using the recruiter's latest answers.
-    Use the city or region for location and a lowercase two-letter country code.
-    Ask 1-3 short questions only if the role or geography is ambiguous.
-    For a broad job family, ask for the discipline. For a region without a
-    clear scope, ask whether to search the whole region or a particular city.
-    A specific role and city need no questions. Respect prior answers.
-    Leave unspecified optional preferences null. Never invent a role or city."""
     history = state.get("clarifications", [])
     details = f"Request: {state['original_request']}\nPrior answers: {history}"
-    request = model.with_structured_output(HiringRequest).invoke(
-        [("system", prompt), ("human", details)]
-    )
+    messages = [("system", INTAKE_PROMPT), ("human", details)]
+    request = model.with_structured_output(HiringRequest).invoke(messages)
     if request is None:
         raise OutputParserException("No hiring request returned")
-    questions = request.questions.copy()
-    if not questions and not request.role:
-        questions.append("Which job title should I search for?")
-    if not questions and (not request.location or not request.country):
-        questions.append("Which city or region and country should I search?")
-    if questions and len(history) >= 2:
+
+    questions = clarification_questions(request)
+    if questions and len(history) >= MAX_CLARIFICATION_ROUNDS:
         return {
             "stop_reason": "I still need a specific role and location. Try a new request."
         }
-    return {
-        "hiring_request": request,
-        "questions": questions[:1] if history else questions,
-    }
+    if history:
+        questions = questions[:1]
+    return {"hiring_request": request, "questions": questions}
 
 
 def ask_questions(state: AgentState) -> AgentState:
@@ -42,12 +43,11 @@ def ask_questions(state: AgentState) -> AgentState:
 
 def plan_search(state: AgentState, model: BaseChatModel) -> AgentState:
     request = state["hiring_request"]
-    prompt = "Suggest 1-3 equivalent titles, distinct from the original. Keep the same discipline, level and work arrangement."
-    options = model.with_structured_output(TitleOptions).invoke(
-        [("system", prompt), ("human", request.model_dump_json())]
-    )
+    messages = [("system", TITLE_PROMPT), ("human", request.model_dump_json())]
+    options = model.with_structured_output(TitleOptions).invoke(messages)
     if options is None:
         raise OutputParserException("No search options returned")
+
     titles = [request.role]
     for title in options.alternatives:
         title = title.strip()
