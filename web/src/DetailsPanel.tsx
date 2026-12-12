@@ -1,92 +1,51 @@
-import { Braces, Briefcase, ChevronDown, FileText, Plus, Radar, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { latestBrief, type Session } from "./session";
 import Timeline from "./Timeline";
-import { IconTile, download, fileName } from "./ui";
+import { titleCase } from "./ui";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <details open className="group border-t border-neutral-200 py-4">
-      <summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-neutral-900">
-        {title}
-        <ChevronDown className="size-5 text-neutral-400 transition group-open:rotate-180" aria-hidden />
-      </summary>
-      <div className="mt-4">{children}</div>
-    </details>
+    <section className="border-b border-line px-4 py-4 last:border-b-0">
+      <h3 className="mb-3 text-[13px] font-semibold">{title}</h3>
+      {children}
+    </section>
   );
 }
 
-function QuickAction({
-  icon: Icon,
-  label,
-  onClick,
-  disabled,
-}: {
-  icon: LucideIcon;
-  label: string;
-  onClick: () => void;
-  disabled?: boolean;
-}) {
+function Row({ label, value }: { label: string; value: string }) {
   return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      className="flex flex-col items-center gap-1.5 text-xs text-neutral-600 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-brand-600"
-    >
-      <span className="grid size-11 place-items-center rounded-full border border-neutral-200 bg-white transition hover:border-neutral-400">
-        <Icon className="size-5 text-neutral-700" aria-hidden />
-      </span>
-      {label}
-    </button>
+    <div className="flex justify-between gap-3 py-1 text-[13px]">
+      <dt className="text-muted">{label}</dt>
+      <dd className="text-right font-mono">{value}</dd>
+    </div>
   );
 }
 
-export default function DetailsPanel({ session, onNew }: { session: Session | null; onNew: () => void }) {
-  const message = session ? latestBrief(session) : null;
+// The right column: the key numbers to quote while reading, then the agent's steps
+export default function DetailsPanel({ session }: { session: Session | null }) {
+  const brief = session ? latestBrief(session)?.brief : undefined;
+  const pay = brief?.analysis.pay;
 
-  if (!session) {
-    return (
-      <div className="px-5 py-6">
-        <div className="flex items-center gap-4">
-          <IconTile icon={Radar} size="xl" tone="ink" />
-          <div>
-            <p className="text-lg font-semibold text-neutral-900">How Scout works</p>
-            <p className="text-sm text-neutral-500">A LangGraph agent over Adzuna jobs</p>
-          </div>
-        </div>
-        <Section title="Agent steps">
-          <Timeline session={null} />
-        </Section>
-      </div>
-    );
-  }
-
-  const brief = message?.brief;
-  const name = brief ? fileName(brief.role, brief.location) : "";
-  const json = brief ? JSON.stringify(brief, null, 2) : "";
   return (
-    <div className="px-5 py-6">
-      <div className="flex items-center gap-4">
-        <IconTile icon={Briefcase} size="xl" tone="brand" />
-        <div className="min-w-0">
-          <p className="truncate text-lg font-semibold text-neutral-900">{brief?.role ?? session.request}</p>
-          <p className="truncate text-sm text-neutral-500">{brief ? brief.location : "Brief in progress"}</p>
-        </div>
+    <div>
+      <div className="flex h-14 flex-col justify-center border-b border-line px-4">
+        <p className="truncate text-[13px] font-semibold">{brief ? titleCase(brief.role) : session ? session.request : "How Scout works"}</p>
+        <p className="truncate text-xs text-muted">{brief ? brief.location : session ? "Brief in progress" : "A LangGraph agent over Adzuna jobs"}</p>
       </div>
-
-      <div className="mt-5 grid grid-cols-3 gap-2">
-        <QuickAction icon={Braces} label="JSON" disabled={!brief}
-          onClick={() => download(`${name}.json`, json, "application/json")} />
-        <QuickAction icon={FileText} label="Markdown" disabled={!message}
-          onClick={() => message && download(`${name}.md`, message.markdown, "text/markdown")} />
-        <QuickAction icon={Plus} label="New" onClick={onNew} />
-      </div>
-
-      <div className="mt-6">
-        <Section title="Agent steps">
-          <Timeline session={session} />
+      {brief && (
+        <Section title="At a glance">
+          <dl>
+            <Row label="Outlook" value={brief.outlook.rating} />
+            <Row label="Median pay" value={pay ? `${pay.currency} ${Math.round(pay.median).toLocaleString("en-US")}` : "Not advertised"} />
+            <Row label="Pay band" value={brief.recommendation.salary_band ?? "Not available"} />
+            <Row label="Postings" value={String(brief.analysis.posting_count)} />
+            <Row label="Last 7 days" value={String(brief.analysis.recent_count)} />
+          </dl>
         </Section>
-      </div>
+      )}
+      <Section title="Agent steps">
+        <Timeline session={session} />
+      </Section>
     </div>
   );
 }

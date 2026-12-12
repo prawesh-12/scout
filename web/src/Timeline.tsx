@@ -23,20 +23,20 @@ const LABELS: Record<StepState, string> = {
   stopped: "Stopped",
 };
 const BADGES: Record<StepState, string> = {
-  pending: "text-neutral-400",
-  running: "text-brand-700",
-  needs: "text-amber-700",
-  done: "text-neutral-500",
-  skipped: "text-neutral-400",
-  stopped: "text-red-700",
+  pending: "text-muted",
+  running: "text-accent",
+  needs: "text-warn",
+  done: "text-muted",
+  skipped: "text-muted",
+  stopped: "text-bad",
 };
 const DOTS: Record<StepState, string> = {
-  pending: "border-neutral-200 bg-white text-neutral-400",
-  running: "border-brand-600 bg-brand-50 text-brand-700",
-  needs: "border-amber-400 bg-amber-50 text-amber-700",
+  pending: "border-line bg-white text-muted",
+  running: "border-accent bg-accent-soft text-accent",
+  needs: "border-warn bg-warn-soft text-warn",
   done: "border-ink bg-ink text-white",
-  skipped: "border-neutral-200 bg-neutral-100 text-neutral-400",
-  stopped: "border-red-300 bg-red-50 text-red-700",
+  skipped: "border-line bg-surface text-muted",
+  stopped: "border-bad bg-bad-soft text-bad",
 };
 
 // The five graph stages, described from what the session has seen so far
@@ -111,20 +111,20 @@ export default function Timeline({ session }: { session: Session | null }) {
         const Icon =
           step.state === "running" ? LoaderCircle : step.state === "done" ? Check : step.state === "stopped" ? X : step.icon;
         return (
-          <li key={step.title} className="relative flex gap-4 pb-6 last:pb-0">
+          <li key={step.title} className="relative flex gap-3 pb-4 last:pb-0">
             {index < steps.length - 1 && (
-              <span className="absolute top-12 bottom-1 left-6 w-px bg-neutral-200" aria-hidden />
+              <span className="absolute top-7 bottom-0 left-3.5 w-px bg-line" aria-hidden />
             )}
-            <span className={`relative grid size-12 shrink-0 place-items-center rounded-full border-2 ${DOTS[step.state]}`}>
-              <Icon className={`size-5 ${step.state === "running" ? "animate-spin" : ""}`} aria-hidden />
+            <span className={`relative grid size-7 shrink-0 place-items-center rounded-full border ${DOTS[step.state]}`}>
+              <Icon className={`size-3.5 ${step.state === "running" ? "animate-spin" : ""}`} aria-hidden />
             </span>
             <div className="min-w-0 flex-1 pt-1">
               <div className="flex items-baseline justify-between gap-2">
-                <p className="font-semibold text-neutral-900">{step.title}</p>
-                <span className={`eyebrow ${BADGES[step.state]}`}>{LABELS[step.state]}</span>
+                <p className="text-[13px] font-medium">{step.title}</p>
+                <span className={`text-xs ${BADGES[step.state]}`}>{LABELS[step.state]}</span>
               </div>
               {step.details.map((detail) => (
-                <p key={detail} className="mt-1 text-sm text-neutral-500">
+                <p key={detail} className="mt-0.5 text-xs leading-relaxed text-muted">
                   {detail}
                 </p>
               ))}

@@ -1,61 +1,61 @@
 import {
   Braces,
-  Briefcase,
   Building2,
+  Calendar,
   Check,
   ChevronDown,
-  Clock,
   FileText,
   Lightbulb,
   Link2,
   ListChecks,
   MapPin,
-  Percent,
-  Target,
+  Megaphone,
+  Minus,
+  TrendingDown,
   TrendingUp,
-  Wallet,
   Wrench,
 } from "lucide-react";
 import { useState } from "react";
 import type { MarketBrief, NameCount } from "./api";
-import {
-  ConfidenceBadge,
-  IconTile,
-  Panel,
-  SECONDARY_BUTTON,
-  SourceLinks,
-  Stat,
-  download,
-  fileName,
-} from "./ui";
+import { JsonView, MarkdownView } from "./DocView";
+import { ConfidenceBadge, CopyButton, Panel, SECONDARY_BUTTON, SourceLinks, download, fileName, titleCase } from "./ui";
 
-const TABS = ["Overview", "Insights", "Market", "Sources", "JSON", "Markdown"] as const;
+const TABS = ["Overview", "Insights", "Market", "Evidence", "JSON", "Markdown"] as const;
 type Tab = (typeof TABS)[number];
 
 const OUTLOOK = {
-  Favourable: { style: "border-green-200 bg-green-50 text-green-900", tone: "brand" as const },
-  Competitive: { style: "border-amber-200 bg-amber-50 text-amber-900", tone: "amber" as const },
-  "Hard to fill": { style: "border-red-200 bg-red-50 text-red-900", tone: "red" as const },
+  Favourable: { bar: "border-l-good", text: "text-good", icon: TrendingUp },
+  Competitive: { bar: "border-l-warn", text: "text-warn", icon: Minus },
+  "Hard to fill": { bar: "border-l-bad", text: "text-bad", icon: TrendingDown },
 };
 
 function money(amount: number, currency: string) {
   return `${currency} ${Math.round(amount).toLocaleString("en-US")}`;
 }
 
-function CountBars({ items, total }: { items: NameCount[]; total: number }) {
-  if (!items.length) return <p className="text-sm text-neutral-500">None found.</p>;
+// The model may start the reason in lower case
+function sentence(text: string) {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function percent(part: number, total: number) {
+  return total ? Math.round((part / total) * 100) : 0;
+}
+
+function CountBars({ items, total, empty }: { items: NameCount[]; total: number; empty: string }) {
+  if (!items.length) return <p className="text-[13px] text-muted">{empty}</p>;
   return (
-    <ul className="space-y-4">
+    <ul className="space-y-2.5">
       {items.map((item) => (
         <li key={item.name}>
-          <div className="flex justify-between text-sm">
-            <span className="font-medium text-neutral-800">{item.name}</span>
-            <span className="font-mono text-xs text-neutral-500">
-              {item.count} / {total}
+          <div className="flex justify-between gap-2 text-[13px]">
+            <span className="truncate">{item.name}</span>
+            <span className="shrink-0 font-mono text-xs text-muted">
+              {item.count} of {total}
             </span>
           </div>
-          <div className="mt-1.5 h-2 rounded-full bg-neutral-100">
-            <div className="h-2 rounded-full bg-brand-600" style={{ width: `${(item.count / total) * 100}%` }} />
+          <div className="mt-1 h-1.5 rounded-full bg-surface">
+            <div className="h-1.5 rounded-full bg-accent" style={{ width: `${percent(item.count, total)}%` }} />
           </div>
         </li>
       ))}
@@ -63,13 +63,13 @@ function CountBars({ items, total }: { items: NameCount[]; total: number }) {
   );
 }
 
-function RawView({ text, name }: { text: string; name: string }) {
+// One figure in the key numbers row
+function Figure({ label, value, detail }: { label: string; value: string; detail: string }) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
-      <p className="border-b border-neutral-200 px-4 py-3 font-mono text-xs text-neutral-500">{name}</p>
-      <pre className="max-h-[32rem] overflow-auto bg-neutral-50 p-4 font-mono text-xs leading-relaxed text-neutral-800">
-        {text}
-      </pre>
+    <div className="min-w-0 border-line px-4 py-3">
+      <p className="label">{label}</p>
+      <p className="mt-1 truncate font-mono text-base font-medium sm:text-lg">{value}</p>
+      <p className="mt-0.5 truncate text-xs text-muted">{detail}</p>
     </div>
   );
 }
@@ -80,157 +80,168 @@ export default function BriefView({ brief, markdown }: { brief: MarketBrief; mar
   const total = analysis.posting_count;
   const disclosed = analysis.pay?.source_ids.length ?? 0;
   const name = fileName(brief.role, brief.location);
-  const json = JSON.stringify(brief, null, 2);
+  const rating = OUTLOOK[outlook.rating];
+  const RatingIcon = rating.icon;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <IconTile icon={Briefcase} size="lg" tone="ink" />
-        <div className="min-w-0 flex-1">
-          <h2 className="text-xl font-bold text-neutral-900">{brief.role}</h2>
-          <p className="flex items-center gap-1 text-sm text-neutral-500">
-            <MapPin className="size-4" aria-hidden /> {brief.location} · searched {analysis.search_date}
+    <div className="overflow-hidden rounded-lg border border-line bg-white">
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 pt-3">
+        <div className="w-full min-w-0 sm:w-auto sm:flex-1">
+          <h2 className="truncate text-[17px] font-semibold">{titleCase(brief.role)}</h2>
+          <p className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted">
+            <span className="inline-flex items-center gap-1">
+              <MapPin className="size-3.5" aria-hidden /> {brief.location}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Calendar className="size-3.5" aria-hidden /> Searched {analysis.search_date}
+            </span>
           </p>
         </div>
-      </div>
+        <div className="flex gap-1.5">
+          <button className={SECONDARY_BUTTON} onClick={() => download(`${name}.json`, JSON.stringify(brief, null, 2), "application/json")}>
+            <Braces className="size-4" aria-hidden /> JSON
+          </button>
+          <button className={SECONDARY_BUTTON} onClick={() => download(`${name}.md`, markdown, "text/markdown")}>
+            <FileText className="size-4" aria-hidden /> Markdown
+          </button>
+        </div>
+      </header>
 
-      <div role="tablist" className="flex flex-wrap gap-1 rounded-xl bg-neutral-200/60 p-1">
-        {TABS.map((name) => (
+      <div role="tablist" className="mt-2 flex gap-4 overflow-x-auto overflow-y-hidden [scrollbar-width:none] border-b border-line px-4">
+        {TABS.map((label) => (
           <button
-            key={name}
+            key={label}
             role="tab"
-            aria-selected={tab === name}
-            onClick={() => setTab(name)}
-            className={`min-h-9 rounded-lg px-3 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-brand-600 ${
-              tab === name ? "bg-white text-neutral-900 shadow-sm" : "text-neutral-600 hover:text-neutral-900"
+            aria-selected={tab === label}
+            onClick={() => setTab(label)}
+            className={`-mb-px h-9 shrink-0 border-b-2 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-accent ${
+              tab === label ? "border-ink text-ink" : "border-transparent text-muted hover:text-ink"
             }`}
           >
-            {name}
+            {label}
           </button>
         ))}
       </div>
 
-      {tab === "Overview" && (
-        <div className="space-y-4">
-          <div className={`flex items-start gap-4 rounded-2xl border p-5 ${OUTLOOK[outlook.rating].style}`}>
-            <IconTile icon={TrendingUp} size="lg" tone={OUTLOOK[outlook.rating].tone} />
-            <div>
-              <p className="eyebrow">Hiring outlook</p>
-              <p className="mt-1 text-2xl font-bold">{outlook.rating}</p>
-              <p className="mt-1 text-sm">{outlook.reason}</p>
-            </div>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Stat icon={Briefcase} label="Postings analysed" value={String(total)}
-              detail={total < analysis.target ? `Below the target of ${analysis.target}` : `Target was ${analysis.target}`} />
-            <Stat icon={Clock} label="Last 7 days" value={String(analysis.recent_count)}
-              detail={`${Math.round((analysis.recent_count / total) * 100)}% of postings are recent`} />
-            <Stat icon={Percent} label="Advertise pay" value={`${Math.round((disclosed / total) * 100)}%`}
-              detail={`${disclosed} of ${total} postings`} />
-            <Stat icon={Wallet} label="Median annual pay"
-              value={analysis.pay ? money(analysis.pay.median, analysis.pay.currency) : "Not available"}
-              detail={recommendation.salary_band ? `Middle 50%: ${recommendation.salary_band}` : "No posting advertised pay"} />
-          </div>
-          <Panel title="Summary" icon={FileText}>
-            <p className="leading-relaxed text-neutral-700">{brief.summary}</p>
-          </Panel>
-          <Panel title="Recommendations" icon={Target}>
-            <dl className="grid gap-4 text-sm sm:grid-cols-2">
-              <div>
-                <dt className="eyebrow">Job title</dt>
-                <dd className="mt-1 text-base font-semibold text-neutral-900">{recommendation.job_title}</dd>
-              </div>
-              <div>
-                <dt className="eyebrow">Salary band, middle 50%</dt>
-                <dd className="mt-1 text-base font-semibold text-neutral-900">
-                  {recommendation.salary_band ?? "Not available"}
-                </dd>
-              </div>
-              <div className="sm:col-span-2">
-                <dt className="eyebrow">Lead the job description with</dt>
-                <dd className="mt-2 flex flex-wrap gap-2">
-                  {recommendation.top_skills.map((skill) => (
-                    <span key={skill} className="rounded-lg bg-brand-50 px-3 py-1.5 text-sm font-medium text-brand-700">
-                      {skill}
-                    </span>
-                  ))}
-                </dd>
-              </div>
-            </dl>
-          </Panel>
-        </div>
-      )}
+      <div className="space-y-3 bg-surface/60 p-3">
+        {tab === "Overview" && (
+          <>
+            <section className={`rounded-lg border border-l-4 border-line bg-white px-4 py-3 ${rating.bar}`}>
+              <p className={`flex items-center gap-1.5 text-[15px] font-semibold ${rating.text}`}>
+                <RatingIcon className="size-4" aria-hidden /> {outlook.rating} to hire
+              </p>
+              <p className="mt-1 text-[13px] leading-relaxed">{sentence(outlook.reason)}</p>
+            </section>
 
-      {tab === "Insights" && (
-        <Panel title={`Insights (${brief.insights.length})`} icon={Lightbulb}>
-          <ul className="divide-y divide-neutral-100">
-            {brief.insights.map((insight) => (
-              <li key={insight.finding} className="py-4 first:pt-0 last:pb-0">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                  <p className="text-neutral-800">{insight.finding}</p>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <span className="font-mono text-xs text-neutral-500">{insight.posting_count} postings</span>
-                    <ConfidenceBadge level={insight.confidence} />
-                  </div>
+            <section className="grid grid-cols-2 rounded-lg border border-line bg-white max-sm:[&>*:nth-child(-n+2)]:border-b max-sm:[&>*:nth-child(odd)]:border-r sm:grid-cols-4 sm:[&>*:not(:last-child)]:border-r">
+              <Figure label="Median annual pay" value={analysis.pay ? money(analysis.pay.median, analysis.pay.currency) : "Not advertised"}
+                detail={analysis.pay ? `From ${disclosed} advertised salaries` : "No posting showed pay"} />
+              <Figure label="Postings analysed" value={String(total)}
+                detail={total < analysis.target ? `Below the target of ${analysis.target}` : `Target was ${analysis.target}`} />
+              <Figure label="Posted in the last 7 days" value={String(analysis.recent_count)}
+                detail={`${percent(analysis.recent_count, total)}% of postings`} />
+              <Figure label="Postings that show pay" value={`${percent(disclosed, total)}%`} detail={`${disclosed} of ${total}`} />
+            </section>
+
+            <Panel title="Summary for the hiring manager" icon={FileText} action={<CopyButton text={brief.summary} />}>
+              <p className="text-[13px] leading-relaxed">{brief.summary}</p>
+            </Panel>
+
+            <Panel title="Post the job as" icon={Megaphone}>
+              <dl className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <dt className="label">Job title</dt>
+                  <dd className="mt-1 font-medium">{titleCase(recommendation.job_title)}</dd>
                 </div>
-                <details className="group mt-2">
-                  <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-xs font-medium text-brand-700 hover:underline">
-                    <ChevronDown className="size-4 transition group-open:rotate-180" aria-hidden />
-                    Show evidence
-                  </summary>
-                  <div className="mt-3">
-                    <SourceLinks ids={insight.source_ids} sources={sources} />
-                  </div>
-                </details>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-5 rounded-lg bg-neutral-50 p-3 text-xs text-neutral-500">
-            Confidence: Low below 5 postings, Medium 5 to 19, High 20 or more. One level lower when
-            the search ended below its target.
-          </p>
-        </Panel>
-      )}
+                <div>
+                  <dt className="label">Salary band to advertise</dt>
+                  <dd className="mt-1 font-mono font-medium">{recommendation.salary_band ?? "Not enough pay data"}</dd>
+                </div>
+                <div className="sm:col-span-2">
+                  <dt className="label">Lead the job description with</dt>
+                  <dd className="mt-1.5">
+                    {recommendation.top_skills.length ? (
+                      <ul className="flex flex-wrap gap-1.5">
+                        {recommendation.top_skills.map((skill) => (
+                          <li key={skill} className="rounded bg-accent-soft px-2 py-1 text-[13px] font-medium text-accent">
+                            {skill}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-[13px] text-muted">
+                        No skill came up often enough in these postings. Ask the hiring manager for the must-haves.
+                      </p>
+                    )}
+                  </dd>
+                </div>
+              </dl>
+            </Panel>
+          </>
+        )}
 
-      {tab === "Market" && (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Panel title="Most requested skills" icon={Wrench}>
-            <CountBars items={analysis.top_skills} total={total} />
+        {tab === "Insights" && (
+          <Panel title={`Insights (${brief.insights.length})`} icon={Lightbulb}>
+            <ul className="-my-3 divide-y divide-line">
+              {brief.insights.map((insight) => (
+                <li key={insight.finding} className="py-3">
+                  <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                    <p className="text-[13px] leading-relaxed">{insight.finding}</p>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className="font-mono text-xs text-muted">{insight.posting_count} postings</span>
+                      <ConfidenceBadge level={insight.confidence} />
+                    </div>
+                  </div>
+                  <details className="group mt-1.5">
+                    <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-xs font-medium text-accent hover:underline">
+                      <ChevronDown className="size-3.5 transition group-open:rotate-180" aria-hidden />
+                      Show the {insight.source_ids.length} source postings
+                    </summary>
+                    <div className="mt-2">
+                      <SourceLinks ids={insight.source_ids} sources={sources} />
+                    </div>
+                  </details>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-4 border-t border-line pt-3 text-xs text-muted">
+              Confidence is Low below 5 postings, Medium from 5 to 19 and High from 20. It drops one level
+              when the search ended below its target.
+            </p>
           </Panel>
-          <Panel title="Top hiring employers" icon={Building2}>
-            <CountBars items={analysis.top_employers} total={total} />
-          </Panel>
-          <div className="lg:col-span-2">
-            <Panel title="Run notes" icon={ListChecks}>
-              <ul className="space-y-2 text-sm text-neutral-600">
+        )}
+
+        {tab === "Market" && (
+          <div className="grid gap-3 lg:grid-cols-2">
+            <Panel title="Most requested skills" icon={Wrench}>
+              <CountBars items={analysis.top_skills} total={total} empty="No skill was named in more than one posting." />
+            </Panel>
+            <Panel title="Employers hiring most" icon={Building2}>
+              <CountBars items={analysis.top_employers} total={total} empty="No employer was found." />
+            </Panel>
+          </div>
+        )}
+
+        {tab === "Evidence" && (
+          <>
+            <Panel title={`Source postings (${Object.keys(sources).length})`} icon={Link2}>
+              <SourceLinks ids={Object.keys(sources)} sources={sources} />
+            </Panel>
+            <Panel title="How this brief was made" icon={ListChecks}>
+              <ul className="space-y-1.5 text-[13px] text-muted">
                 {brief.run_notes.map((note) => (
                   <li key={note} className="flex gap-2">
-                    <Check className="mt-0.5 size-4 shrink-0 text-neutral-400" aria-hidden />
+                    <Check className="mt-0.5 size-4 shrink-0" aria-hidden />
                     {note}
                   </li>
                 ))}
               </ul>
             </Panel>
-          </div>
-        </div>
-      )}
+          </>
+        )}
 
-      {tab === "Sources" && (
-        <Panel title={`Source postings (${Object.keys(sources).length})`} icon={Link2}>
-          <SourceLinks ids={Object.keys(sources)} sources={sources} />
-        </Panel>
-      )}
-
-      {tab === "JSON" && <RawView text={json} name={`${name}.json`} />}
-      {tab === "Markdown" && <RawView text={markdown} name={`${name}.md`} />}
-
-      <div className="flex flex-wrap gap-2 pt-1 xl:hidden">
-        <button className={SECONDARY_BUTTON} onClick={() => download(`${name}.json`, json, "application/json")}>
-          <Braces className="size-4" aria-hidden /> Download JSON
-        </button>
-        <button className={SECONDARY_BUTTON} onClick={() => download(`${name}.md`, markdown, "text/markdown")}>
-          <FileText className="size-4" aria-hidden /> Download Markdown
-        </button>
+        {tab === "JSON" && <JsonView name={`${name}.json`} data={brief} />}
+        {tab === "Markdown" && <MarkdownView name={`${name}.md`} text={markdown} />}
       </div>
     </div>
   );
