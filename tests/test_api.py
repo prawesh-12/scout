@@ -34,6 +34,7 @@ def test_page_can_pause_resume_and_receive_brief(monkeypatch):
     assert done["status"] == "done"
     assert done["brief"]["analysis"]["posting_count"] == 30
     assert done["markdown"].startswith("# Talent market brief")
+    assert "30 unique in total" in done["search_notes"][0]
 
 
 def test_answers_for_unknown_run_are_rejected(monkeypatch):

@@ -1,14 +1,24 @@
 @import "tailwindcss";
 
-/* One accent colour plus neutrals; status colours only for confidence and outlook */
+/* Ink for primary actions, one green accent for progress, neutrals for everything else */
 @theme {
+  --color-ink: #111111;
+  --color-canvas: #e9ebef;
+  --color-mist: #f1f0fb;
   --color-brand-50: #ecfdf5;
   --color-brand-100: #d1fae5;
   --color-brand-600: #047857;
   --color-brand-700: #065f46;
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
 }
 
 body {
-  @apply bg-slate-50 text-slate-800 antialiased;
+  @apply bg-canvas text-neutral-800 antialiased;
+}
+
+/* Small uppercase labels, as in the section headers of the app */
+.eyebrow {
+  @apply font-mono text-[11px] font-medium tracking-wider text-neutral-500 uppercase;
 }

@@ -45,6 +45,7 @@ def run_graph(thread_id: str, graph_input) -> dict:
             "status": "done",
             "brief": brief.model_dump(),
             "markdown": render_markdown(brief),
+            "search_notes": result.get("run_notes", []),
         }
     return {
         "thread_id": thread_id,

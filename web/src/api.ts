@@ -33,7 +33,7 @@ export type MarketBrief = {
 
 export type RunResponse =
   | { thread_id: string; status: "questions"; questions: string[] }
-  | { thread_id: string; status: "done"; brief: MarketBrief; markdown: string }
+  | { thread_id: string; status: "done"; brief: MarketBrief; markdown: string; search_notes: string[] }
   | { thread_id: string; status: "stopped"; message: string; notes: string[] };
 
 async function post(url: string, body: unknown): Promise<RunResponse> {
