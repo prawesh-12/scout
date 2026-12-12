@@ -6,6 +6,19 @@ export type Insight = {
   source_ids: string[];
 };
 
+export type NameCount = { name: string; count: number; source_ids: string[] };
+
+export type MarketAnalysis = {
+  search_date: string;
+  posting_count: number;
+  target: number;
+  recent_count: number;
+  top_employers: NameCount[];
+  pay: { currency: string; median: number; p25: number; p75: number; source_ids: string[] } | null;
+  top_skills: NameCount[];
+  unextracted_ids: string[];
+};
+
 export type MarketBrief = {
   role: string;
   location: string;
@@ -14,6 +27,7 @@ export type MarketBrief = {
   recommendation: { job_title: string; salary_band: string | null; top_skills: string[] };
   outlook: { rating: "Favourable" | "Competitive" | "Hard to fill"; reason: string };
   run_notes: string[];
+  analysis: MarketAnalysis;
   sources: Record<string, string>;
 };
 
