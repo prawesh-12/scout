@@ -58,6 +58,10 @@ Paused runs live in server memory, so restarting the server loses them.
 
 The results are a sample. Each round reads only the first page. Word matching can miss synonyms and location aliases. Seniority and work arrangements are passed to the model but are not independently verified against each job description. Adzuna descriptions are short snippets, so skill counts reflect what those snippets mention. Postings show employer demand, not how many candidates are available.
 
+## Samples
+
+`samples/clear-request/` (Data Analyst, Bangalore) and `samples/ambiguous-request/` (Engineer, Texas) are live runs with Groq `openai/gpt-oss-120b` and Adzuna. Each holds `request.json` with the questions and answers, `brief.json` and `brief.md`. The design decisions and observed failures are in [docs/write-up.md](docs/write-up.md).
+
 ## Offline checks
 
 Run `.venv/bin/python -m pytest -q` without API keys. The tests run the graph with simulated model replies and HTTP responses. They cannot verify live model behaviour or API coverage.
