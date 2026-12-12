@@ -30,7 +30,7 @@ export default function DetailsPanel({ session }: { session: Session | null }) {
     <div>
       <div className="flex h-14 flex-col justify-center border-b border-line px-4">
         <p className="truncate text-[13px] font-semibold">{brief ? titleCase(brief.role) : session ? session.request : "How Scout works"}</p>
-        <p className="truncate text-xs text-muted">{brief ? brief.location : session ? "Brief in progress" : "A LangGraph agent over Adzuna jobs"}</p>
+        {session && <p className="truncate text-xs text-muted">{brief ? brief.location : "Brief in progress"}</p>}
       </div>
       {brief && (
         <Section title="At a glance">
