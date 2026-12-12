@@ -47,7 +47,11 @@ def collect_postings(state: AgentState, model: BaseChatModel) -> AgentState:
         args = choose_search(state, model)
         incoming = search_jobs.invoke(args)
     except ToolException as error:
-        return {"stop_reason": str(error)}
+        if not previous:
+            return {"stop_reason": str(error)}
+        # Keep earlier matches instead of losing the whole run to one failed call
+        note = f"Search stopped early: {error} Continuing with {len(previous)} matches."
+        return {"search_failed": True, "run_notes": [*state.get("run_notes", []), note]}
     matches = merge_postings(previous, incoming, plan)
     excluded = len(incoming) - (len(matches) - len(previous))
     note = (

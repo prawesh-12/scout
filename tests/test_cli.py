@@ -1,5 +1,5 @@
 from main import main
-from tests.fakes import intake, offline_graph, search
+from tests.fakes import draft, facts, intake, offline_graph, search
 
 
 def test_cli_reports_empty_search_after_resume(monkeypatch, capsys):
@@ -19,3 +19,19 @@ def test_cli_reports_empty_search_after_resume(monkeypatch, capsys):
     assert "Data Analyst in Bangalore" in output
     assert "No relevant postings" in output
     assert len(searches) == 3
+
+
+def test_cli_saves_request_and_both_brief_formats(monkeypatch, capsys, tmp_path):
+    replies = [
+        intake(),
+        ("TitleOptions", {"alternatives": ["Data Specialist"]}),
+        search(),
+        facts(range(30)),
+        draft(),
+    ]
+    offline_graph(monkeypatch, replies, [range(30)])
+    monkeypatch.setattr("builtins.input", lambda prompt: "Data Analyst, Bangalore")
+    main(str(tmp_path))
+    assert "## Hiring outlook" in capsys.readouterr().out
+    for name in ("request.json", "brief.json", "brief.md"):
+        assert (tmp_path / name).exists()

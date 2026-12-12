@@ -1,6 +1,6 @@
 # Talent Market Scout
 
-Enter a role and location in the terminal. The agent asks questions if needed, searches Adzuna and prints matching jobs with source links. The current version ends after collection. Market analysis and report generation are planned.
+Enter a role and location in the terminal. The agent asks questions if needed, searches Adzuna, analyses the matching postings and writes a market brief as JSON and Markdown.
 
 ## Setup
 
@@ -19,16 +19,26 @@ Add your Adzuna app ID and key to `.env`. Set the provider and its corresponding
 | Groq | groq | GROQ_API_KEY | GROQ_MODEL |
 | Claude | anthropic | ANTHROPIC_API_KEY | ANTHROPIC_MODEL |
 
-Use a model available to your account that supports tool calls. Run `.venv/bin/python main.py`. Live requests use your providers’ quotas. Keep credentials in the ignored `.env` file.
+Use a model available to your account that supports tool calls. Run `.venv/bin/python main.py`. It saves `request.json`, `brief.json` and `brief.md` in `output/`. Pass a folder to save elsewhere, for example `.venv/bin/python main.py samples/clear-request`. Live requests use your providers’ quotas. Keep credentials in the ignored `.env` file.
 
 ## Follow a request
 
 1. `main.py` starts a new thread and uses `scout/providers.py` to select Groq or Claude. `scout/graph.py` connects the steps. `scout/schemas.py` defines the data passed between them.
 2. `scout/request.py` reads the request. The model instructions for intake, title suggestions and search live in `scout/prompts.py`. Try “Data Analyst, Bangalore” for a direct search. Try “Engineer, Texas” and specify a discipline and city when asked. The graph saves progress in memory. The terminal resumes it on the same thread. Closing the process loses that progress.
 3. `scout/jobs.py` asks the model to call the search tool. It checks the arguments against the plan before `scout/adzuna.py` requests up to 50 listings. `scout/matching.py` checks title and location words and merges matches by ID or URL.
-4. The search stops at 30 unique matches or after two broader searches. The first retry uses a related title, the second expands the window from 30 to 60 days. A temporary API failure gets one retry of the same request. If a later request fails, earlier matches remain available.
+4. The search stops at 30 unique matches or after two broader searches. The first retry uses a related title, the second expands the window from 30 to 60 days. A temporary API failure gets one retry of the same request. If a later request fails, the agent analyses the earlier matches and says so in the run notes.
+5. `scout/analysis.py` sends the postings to the model in batches of 40 and gets back each posting's skills and pay period. `scout/metrics.py` does all the counting in Python: recent postings, top employers, pay median and middle 50%, and skills counted once per posting with spellings such as Postgres and PostgreSQL merged.
+6. `scout/brief.py` asks the model only for the summary, a job title chosen from the searched or observed titles, and the hiring outlook. Every number and confidence tag comes from Python, in `scout/insights.py`. `scout/report.py` writes the JSON and renders the same object as Markdown.
 
-The results are a sample. Each round reads only the first page. Word matching can miss synonyms and location aliases. Seniority and work arrangements are passed to the model but are not independently verified against each job description.
+## How the numbers are calculated
+
+- **Pay disclosure** is postings with advertised pay divided by all relevant postings. Adzuna's estimated salaries do not count.
+- **Comparable pay** uses one annual amount per posting in the search country's currency. A range counts as its midpoint. Hourly pay is multiplied by 40 hours × 52 weeks and monthly pay by 12. The median and middle 50% use Python's inclusive quartiles.
+- **Recent** means posted in the last 7 days. Postings without a readable date are counted separately.
+- **Confidence** depends on the postings behind each insight: Low below 5, Medium from 5 to 19, High from 20. These cutoffs separate a handful of examples from a repeated pattern. They are not a statistical test. If the search ended below its target, every tag drops one level. A pay insight is based on the postings with pay, not all postings.
+- The brief's JSON maps every posting ID to its source link, so each insight can be traced back to its postings.
+
+The results are a sample. Each round reads only the first page. Word matching can miss synonyms and location aliases. Seniority and work arrangements are passed to the model but are not independently verified against each job description. Adzuna descriptions are short snippets, so skill counts reflect what those snippets mention. Postings show employer demand, not how many candidates are available.
 
 ## Offline checks
 

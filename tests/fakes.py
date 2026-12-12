@@ -27,6 +27,21 @@ def search(title="Data Analyst", location="Bangalore", country="in", days=30):
     }
 
 
+def facts(ids, skills=("SQL",)):
+    postings = [
+        {"source_id": str(i), "skills": list(skills), "pay_period": "year"} for i in ids
+    ]
+    return "PostingFactsBatch", {"postings": postings}
+
+
+def draft(title="Data Analyst", rating="Competitive"):
+    return "BriefDraft", {
+        "summary": "Demand is steady. Pay is rarely advertised.",
+        "job_title": title,
+        "outlook": {"rating": rating, "reason": "Many employers want this profile."},
+    }
+
+
 def offline_graph(monkeypatch, replies, pages=(), provider="groq"):
     monkeypatch.setenv("LLM_PROVIDER", provider)
     for key in ("GROQ_API_KEY", "ANTHROPIC_API_KEY", "ADZUNA_APP_ID", "ADZUNA_APP_KEY"):

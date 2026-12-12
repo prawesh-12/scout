@@ -1,3 +1,5 @@
+import sys
+from pathlib import Path
 from uuid import uuid4
 
 from dotenv import load_dotenv
@@ -7,9 +9,10 @@ from pydantic import ValidationError
 
 from scout.graph import build_graph
 from scout.providers import MODEL_ERRORS, create_model
+from scout.report import render_markdown, save_brief
 
 
-def main() -> None:
+def main(output_folder: str = "output") -> None:
     load_dotenv()
     graph = build_graph(create_model())
     config = {"configurable": {"thread_id": str(uuid4())}}
@@ -21,22 +24,19 @@ def main() -> None:
         answers = {question: input(question + " ") for question in questions}
         result = graph.invoke(Command(resume=answers), config)
 
+    if result.get("brief"):
+        save_brief(Path(output_folder), result)
+        print(render_markdown(result["brief"]))
+        print(f"Saved request.json, brief.json and brief.md in {output_folder}/")
+        return
     for note in result.get("run_notes", []):
         print(note)
-    jobs = result.get("postings", [])
-    if result.get("stop_reason"):
-        print(result["stop_reason"])
-    elif not jobs:
-        print("No relevant postings found.")
-    elif len(jobs) < result["search_plan"].target:
-        print(f"Limited results: {len(jobs)} of {result['search_plan'].target} jobs.")
-    for job in jobs:
-        print(f"{job.title} | {job.employer or 'Unknown'} | {job.location}", job.url)
+    print(result.get("stop_reason") or "No relevant postings found.")
 
 
 if __name__ == "__main__":
     try:
-        main()
+        main(*sys.argv[1:2])
     except MODEL_ERRORS:
         raise SystemExit("Check model, API key and quota.") from None
     except (ValidationError, OutputParserException):
