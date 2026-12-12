@@ -8,3 +8,5 @@ __pycache__/
 .ruff_cache/
 *.pyc
 output/
+web/node_modules/
+web/dist/

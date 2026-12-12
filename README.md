@@ -21,6 +21,24 @@ Add your Adzuna app ID and key to `.env`. Set the provider and its corresponding
 
 Use a model available to your account that supports tool calls. Run `.venv/bin/python main.py`. It saves `request.json`, `brief.json` and `brief.md` in `output/`. Pass a folder to save elsewhere, for example `.venv/bin/python main.py samples/clear-request`. Live requests use your providers’ quotas. Keep credentials in the ignored `.env` file.
 
+## Web page
+
+The React page uses the same graph through a small FastAPI server in `api.py`. Node 22 or later is needed to build it.
+
+```bash
+cd web && npm install && npm run build && cd ..
+.venv/bin/uvicorn api:app --port 8000
+```
+
+Open http://localhost:8000. Enter a request, answer any questions, then read or download the brief. During development, run `npm run dev` in `web/` instead of building. Vite forwards `/api` requests to port 8000.
+
+| Endpoint | What it does |
+| --- | --- |
+| `POST /api/runs` with `{"request": "..."}` | Starts a run on a new thread. Returns questions, a brief or a stop message |
+| `POST /api/runs/{thread_id}/answers` with `{"answers": {...}}` | Resumes the paused run with `Command(resume=answers)` |
+
+Paused runs live in server memory, so restarting the server loses them.
+
 ## Follow a request
 
 1. `main.py` starts a new thread and uses `scout/providers.py` to select Groq or Claude. `scout/graph.py` connects the steps. `scout/schemas.py` defines the data passed between them.
