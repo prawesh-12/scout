@@ -57,14 +57,26 @@ type Tab = (typeof TABS)[number]["id"];
 const CONFIDENCE_FILTERS = ["All", "High", "Medium", "Low"] as const;
 type ConfidenceFilter = (typeof CONFIDENCE_FILTERS)[number];
 
-const OUTLOOK: Record<MarketBrief["outlook"]["rating"], { text: string; dot: string }> = {
-  Favourable: { text: "text-good", dot: "bg-good" },
-  Competitive: { text: "text-warn", dot: "bg-warn" },
-  "Hard to fill": { text: "text-bad", dot: "bg-bad" },
+const OUTLOOK: Record<MarketBrief["outlook"]["rating"], { text: string; dot: string; card: string }> = {
+  Favourable: { text: "text-good", dot: "bg-good", card: "border-good-line bg-good-soft" },
+  Competitive: { text: "text-warn", dot: "bg-warn", card: "border-warn-line bg-warn-soft" },
+  "Hard to fill": { text: "text-bad", dot: "bg-bad", card: "border-bad-line bg-bad-soft" },
 };
+
+type Pay = NonNullable<MarketBrief["analysis"]["pay"]>;
 
 function money(amount: number, currency: string) {
   return `${currency} ${Math.round(amount).toLocaleString("en-US")}`;
+}
+
+/** "INR 900,000" for one value, "INR 1,100,000 – 1,600,000" for a range. */
+function payBand(pay: Pay) {
+  if (Math.round(pay.p25) === Math.round(pay.p75)) return money(pay.p25, pay.currency);
+  return `${money(pay.p25, pay.currency)} – ${Math.round(pay.p75).toLocaleString("en-US")}`;
+}
+
+function salaries(count: number) {
+  return `${count} ${count === 1 ? "salary" : "salaries"}`;
 }
 
 function sentence(text: string) {
@@ -98,7 +110,7 @@ function Figure({
   );
 }
 
-function PayRangeBar({ pay }: { pay: NonNullable<MarketBrief["analysis"]["pay"]> }) {
+function PayRangeBar({ pay }: { pay: Pay }) {
   const span = Math.max(pay.p75 - pay.p25, 1);
   const medianPct = Math.min(100, Math.max(0, ((pay.median - pay.p25) / span) * 100));
   const markerLeft = 10 + medianPct * 0.8;
@@ -110,35 +122,43 @@ function PayRangeBar({ pay }: { pay: NonNullable<MarketBrief["analysis"]["pay"]>
           <HIcon icon={DollarCircleIcon} size={15} className="text-muted" />
           <h4 className="text-[13px] font-semibold text-ink">Advertised pay spread</h4>
         </div>
-        <span className="text-[13px] text-muted tabular-nums">{pay.source_ids.length} salaries</span>
+        <span className="text-[13px] text-muted tabular-nums">{salaries(pay.source_ids.length)}</span>
       </div>
 
-      <div className="mt-3">
-        <div className="relative h-2 w-full rounded-full bg-subtle">
-          <div className="absolute inset-y-0 left-[10%] right-[10%] rounded-full bg-accent-bright/25" />
-          <span className="absolute top-1/2 left-[10%] h-3.5 w-0.5 -translate-y-1/2 rounded-full bg-line-strong" aria-hidden />
-          <span className="absolute top-1/2 right-[10%] h-3.5 w-0.5 -translate-y-1/2 rounded-full bg-line-strong" aria-hidden />
-          <div
-            className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-canvas bg-accent-bright shadow-xs"
-            style={{ left: `${markerLeft}%` }}
-            title={`Median: ${money(pay.median, pay.currency)}`}
-          />
+      {pay.source_ids.length < 2 || Math.round(pay.p25) === Math.round(pay.p75) ? (
+        <p className="mt-2.5 rounded-lg bg-subtle px-3 py-2.5 text-[13px] leading-relaxed text-muted">
+          {pay.source_ids.length === 1 ? "The only advertised salary is" : "Every advertised salary is"}{" "}
+          <span className="font-semibold text-ink tabular-nums">{money(pay.median, pay.currency)}</span>, so
+          there is no spread to show yet.
+        </p>
+      ) : (
+        <div className="mt-3">
+          <div className="relative h-2 w-full rounded-full bg-subtle">
+            <div className="absolute inset-y-0 left-[10%] right-[10%] rounded-full bg-accent-bright/25" />
+            <span className="absolute top-1/2 left-[10%] h-3.5 w-0.5 -translate-y-1/2 rounded-full bg-line-strong" aria-hidden />
+            <span className="absolute top-1/2 right-[10%] h-3.5 w-0.5 -translate-y-1/2 rounded-full bg-line-strong" aria-hidden />
+            <div
+              className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-canvas bg-accent-bright shadow-xs"
+              style={{ left: `${markerLeft}%` }}
+              title={`Median: ${money(pay.median, pay.currency)}`}
+            />
+          </div>
+          <div className="mt-2.5 grid grid-cols-3 gap-2 text-[13px]">
+            <div>
+              <p className="text-muted">P25</p>
+              <p className="mt-0.5 font-semibold text-ink tabular-nums">{money(pay.p25, pay.currency)}</p>
+            </div>
+            <div className="text-center">
+              <p className="font-medium text-accent">Median</p>
+              <p className="mt-0.5 font-semibold text-ink tabular-nums">{money(pay.median, pay.currency)}</p>
+            </div>
+            <div className="text-right">
+              <p className="text-muted">P75</p>
+              <p className="mt-0.5 font-semibold text-ink tabular-nums">{money(pay.p75, pay.currency)}</p>
+            </div>
+          </div>
         </div>
-        <div className="mt-2.5 grid grid-cols-3 gap-2 text-[13px]">
-          <div>
-            <p className="text-muted">P25</p>
-            <p className="mt-0.5 font-semibold text-ink tabular-nums">{money(pay.p25, pay.currency)}</p>
-          </div>
-          <div className="text-center">
-            <p className="font-medium text-accent">Median</p>
-            <p className="mt-0.5 font-semibold text-ink tabular-nums">{money(pay.median, pay.currency)}</p>
-          </div>
-          <div className="text-right">
-            <p className="text-muted">P75</p>
-            <p className="mt-0.5 font-semibold text-ink tabular-nums">{money(pay.p75, pay.currency)}</p>
-          </div>
-        </div>
-      </div>
+      )}
     </section>
   );
 }
@@ -493,7 +513,7 @@ export default function BriefView({
               <Figure
                 label="Median pay"
                 value={analysis.pay ? money(analysis.pay.median, analysis.pay.currency) : "Not advertised"}
-                detail={analysis.pay ? `${disclosed} salaries disclosed` : "No posting showed pay"}
+                detail={analysis.pay ? `${salaries(disclosed)} disclosed` : "No posting showed pay"}
                 icon={Wallet01Icon}
               />
               <Figure
@@ -518,15 +538,16 @@ export default function BriefView({
 
             <div className="grid divide-y divide-line lg:grid-cols-[1.15fr_1fr] lg:divide-x lg:divide-y-0">
               <div className="min-w-0 space-y-5 py-5 lg:pr-7">
-                <section>
-                  <p className={`flex items-center gap-2 text-[14px] font-semibold ${rating.text}`}>
+                <section className={`rounded-xl border px-4 py-3.5 ${rating.card}`}>
+                  <p className="text-[12px] font-medium tracking-wide text-muted uppercase">Hiring outlook</p>
+                  <p className={`mt-1 flex items-center gap-2 text-[16px] font-semibold ${rating.text}`}>
                     <span className={`size-2 shrink-0 rounded-full ${rating.dot}`} aria-hidden />
-                    <span>{outlook.rating} to hire</span>
+                    <span>{outlook.rating}</span>
                   </p>
                   <p className="mt-1.5 max-w-[60ch] text-[14px] leading-relaxed text-ink">{sentence(outlook.reason)}</p>
                 </section>
 
-                <section className="border-t border-line pt-5">
+                <section>
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
                       <HIcon icon={Note01Icon} size={16} className="text-muted" />
@@ -546,23 +567,23 @@ export default function BriefView({
                   </div>
 
                   <dl className="mt-3.5 space-y-3.5">
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="min-w-0">
-                        <dt className="flex items-center gap-1.5 text-[13px] font-medium text-muted">
+                    <div className="divide-y divide-line rounded-xl border border-line">
+                      <div className="flex items-center justify-between gap-4 px-3.5 py-2.5">
+                        <dt className="flex shrink-0 items-center gap-1.5 text-[13px] font-medium text-muted">
                           <HIcon icon={Briefcase01Icon} size={14} />
                           Job title
                         </dt>
-                        <dd className="mt-1 truncate text-[15px] font-semibold text-ink">
+                        <dd className="min-w-0 truncate text-right text-[14px] font-semibold text-ink">
                           {titleCase(recommendation.job_title)}
                         </dd>
                       </div>
-                      <div className="min-w-0">
-                        <dt className="flex items-center gap-1.5 text-[13px] font-medium text-muted">
+                      <div className="flex items-center justify-between gap-4 px-3.5 py-2.5">
+                        <dt className="flex shrink-0 items-center gap-1.5 text-[13px] font-medium text-muted">
                           <HIcon icon={MoneyBag02Icon} size={14} />
                           Salary band
                         </dt>
-                        <dd className="mt-1 text-[15px] font-semibold text-ink tabular-nums">
-                          {recommendation.salary_band ?? "Not enough data"}
+                        <dd className="min-w-0 text-right text-[14px] font-semibold whitespace-nowrap text-ink tabular-nums">
+                          {analysis.pay ? payBand(analysis.pay) : "Not enough data"}
                         </dd>
                       </div>
                     </div>
