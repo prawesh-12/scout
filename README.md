@@ -10,52 +10,40 @@ You enter a role and a location in the terminal or on the web page. If the reque
 
 ## Architecture
 
-The recruiter sends a request. If it is unclear, the agent pauses and asks for the missing details. Then it searches the jobs API, retries up to two times when there are too few matches, and sends back one brief.
+The recruiter sends a request from the web page or the terminal. The agent asks questions if the request is unclear, then waits for the recruiter to approve the search plan. It searches Adzuna, broadens the search up to two times, analyses the postings in parallel, writes one brief, and remembers the recruiter's choices for the next run.
 
-![How the agent works with the recruiter](docs/overview.png)
+![Talent Market Scout end to end](docs/architecture.png)
 
-The graph below shows the same flow as code. Each box is a node in `scout/graph.py`, and each diamond is a routing decision.
+### The graph
+
+Each box is a node in `scout/graph.py`. Each diamond is a routing decision. Dashed boxes pause for the recruiter.
 
 <p align="center">
-  <img src="docs/graph.png" alt="How a request moves through the graph" width="480">
+  <img src="docs/graph.png" alt="The LangGraph graph" width="560">
 </p>
 
-The same graph, printed from the code with `build_graph(...).get_graph().draw_mermaid()`. Dotted arrows are routing decisions.
-
-```mermaid
-graph TD;
-  START([start]) --> read_request
-  read_request -.->|unclear| ask_questions
-  ask_questions -->|"interrupt() pause 1, resume with answers"| read_request
-  read_request -.->|clear| plan_search
-  read_request -.->|unsupported country or still vague| END([end])
-  plan_search -.->|"review_plan = true"| review_plan
-  plan_search -.->|"review_plan = false"| collect_postings
-  review_plan -->|"interrupt() pause 2, resume with PlanEdit"| collect_postings
-  collect_postings -.->|"too few, under 2 retries"| broaden_search
-  broaden_search --> collect_postings
-  collect_postings -.->|"enough, or retries used: one Send per 20 postings"| extract_skills
-  collect_postings -.->|no postings| END
-  extract_skills -->|"parallel workers, results merged by a reducer"| analyse_postings
-  analyse_postings --> build_brief
-  build_brief --> remember
-  remember -->|"writes preferences to the Store"| END
-```
-
 ### The four loops and pauses
+
+![Loops and pauses](docs/loops.png)
 
 | Design | Where | How it works |
 | --- | --- | --- |
 | Clarify loop (pause 1) | `ask_questions` in `scout/request.py` | `interrupt({"type": "questions", ...})` stops the run. The checkpointer saves it on its `thread_id`. `Command(resume=answers)` continues from the same node, and `read_request` runs again with the answers. After 2 rounds that are still vague, the run stops. |
 | Plan review (pause 2) | `review_plan` in `scout/request.py` | `interrupt({"type": "plan", ...})` shows the titles, location, days back, and target. The reply is a `PlanEdit`, where a field set to `None` keeps the proposal. The edits are listed in the run notes. |
 | Broaden loop | `route_after_search` in `scout/graph.py` | Fewer matches than the target sends the run to `broaden_search`, at most twice. The first retry uses the other titles. The second doubles the day window, up to 90 days. |
-| Map and reduce | `dispatch_batches`, `extract_skills`, `analyse_postings` in `scout/analysis.py` | The routing function returns one `Send("extract_skills", {"batch": ...})` per 20 postings. LangGraph runs them in parallel, at most 4 at once (`max_concurrency`). Each worker appends to `posting_facts`, a list with an `operator.add` reducer. `analyse_postings` runs once, after every worker ends. |
+| Map and reduce (see below) | `dispatch_batches`, `extract_skills`, `analyse_postings` in `scout/analysis.py` | The routing function returns one `Send("extract_skills", {"batch": ...})` per 20 postings. LangGraph runs them in parallel, at most 4 at once (`max_concurrency`). Each worker appends to `posting_facts`, a list with an `operator.add` reducer. `analyse_postings` runs once, after every worker ends. |
+
+### Parallel analysis with the Send API
+
+![Parallel analysis](docs/parallel.png)
 
 ### Model reliability: retry, then fallback
 
 `structured()` in `scout/providers.py` builds one chain per model. Each chain retries once on output that does not match the schema. The chains are joined with `with_fallbacks`. If the main model still fails, or its API errors, the same prompt goes to the fallback model. `with_tool()` does the same for the `search_jobs` tool call. The fallback is `FALLBACK_PROVIDER`, or else the first other provider with a key. If one skills batch still fails, it is skipped. Its postings are listed as missing in the run notes, and the run goes on.
 
 ### Long-term memory: the LangGraph Store
+
+![Memory](docs/memory.png)
 
 The checkpointer remembers one run, keyed by `thread_id`. The Store remembers one recruiter across runs, keyed by `user_id` under the namespace `("users", user_id)`. `scout/memory.py` holds all of it:
 

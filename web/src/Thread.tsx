@@ -1,5 +1,7 @@
 import {
+  Add01Icon,
   ArrowRight01Icon,
+  Cancel01Icon,
   HelpCircleIcon,
   Route01Icon,
   CircleIcon,
@@ -116,7 +118,7 @@ function QuestionsCard({
 
 const DAY_OPTIONS = [7, 14, 30, 60, 90];
 const FIELD =
-  "mt-1.5 h-10 w-full rounded-lg border border-line bg-canvas px-3 text-[14px] text-ink transition-[border-color,box-shadow] duration-150 ease-out focus:border-accent focus:ring-2 focus:ring-accent-soft focus:outline-none disabled:bg-subtle disabled:text-muted";
+  "h-10 w-full rounded-lg border border-line bg-canvas px-3 text-[14px] text-ink transition-[border-color,box-shadow] duration-150 ease-out focus:border-accent focus:ring-2 focus:ring-accent-soft focus:outline-none disabled:bg-subtle disabled:text-muted";
 
 function PlanCard({
   plan,
@@ -129,12 +131,12 @@ function PlanCard({
   busy: boolean;
   onReview: (edit: PlanEdit) => void;
 }) {
-  const [titles, setTitles] = useState(plan.titles.join(", "));
+  const [titles, setTitles] = useState(plan.titles);
   const [location, setLocation] = useState(plan.location);
   const [daysBack, setDaysBack] = useState(plan.days_back);
   const [target, setTarget] = useState(plan.target);
 
-  const titleList = titles.split(",").map((t) => t.trim()).filter(Boolean);
+  const titleList = titles.map((t) => t.trim()).filter(Boolean);
   const edit: PlanEdit = {};
   if (titleList.join("|") !== plan.titles.join("|")) edit.titles = titleList;
   if (location.trim() !== plan.location) edit.location = location.trim();
@@ -163,19 +165,51 @@ function PlanCard({
       </div>
 
       <div className="grid gap-4 px-4 py-4 sm:grid-cols-2">
-        <label className="block text-[13px] font-medium text-ink sm:col-span-2">
-          Job titles, comma separated (up to 4)
-          <input className={FIELD} value={titles} onChange={(e) => setTitles(e.target.value)} disabled={locked} />
-        </label>
+        <fieldset className="sm:col-span-2">
+          <legend className="text-[13px] font-medium text-ink">Job titles (up to 4)</legend>
+          <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
+            {titles.map((title, index) => (
+              <div key={index} className="relative">
+                <input
+                  aria-label={`Job title ${index + 1}`}
+                  className={`${FIELD} pr-9`}
+                  value={title}
+                  onChange={(e) => setTitles(titles.map((t, i) => (i === index ? e.target.value : t)))}
+                  disabled={locked}
+                />
+                {!locked && titles.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setTitles(titles.filter((_, i) => i !== index))}
+                    aria-label={`Remove ${title || "title"}`}
+                    className="absolute top-1/2 right-2 grid size-6 -translate-y-1/2 place-items-center rounded text-muted hover:bg-muted-surface hover:text-bad"
+                  >
+                    <HIcon icon={Cancel01Icon} size={13} />
+                  </button>
+                )}
+              </div>
+            ))}
+            {!locked && titles.length < 4 && (
+              <button
+                type="button"
+                onClick={() => setTitles([...titles, ""])}
+                className="flex h-10 items-center justify-center gap-1.5 rounded-lg border border-dashed border-line text-[13px] font-medium text-muted transition-colors duration-150 ease-out hover:border-accent hover:text-accent"
+              >
+                <HIcon icon={Add01Icon} size={14} />
+                Add title
+              </button>
+            )}
+          </div>
+        </fieldset>
         <label className="block text-[13px] font-medium text-ink">
           Location ({plan.country.toUpperCase()})
-          <input className={FIELD} value={location} onChange={(e) => setLocation(e.target.value)} disabled={locked} />
+          <input className={`${FIELD} mt-1.5`} value={location} onChange={(e) => setLocation(e.target.value)} disabled={locked} />
         </label>
         <div className="grid grid-cols-2 gap-3">
           <label className="block text-[13px] font-medium text-ink">
             Posted within
             <select
-              className={FIELD}
+              className={`${FIELD} mt-1.5`}
               value={daysBack}
               onChange={(e) => setDaysBack(Number(e.target.value))}
               disabled={locked}
@@ -193,7 +227,7 @@ function PlanCard({
               type="number"
               min={5}
               max={500}
-              className={FIELD}
+              className={`${FIELD} mt-1.5`}
               value={target}
               onChange={(e) => setTarget(Number(e.target.value))}
               disabled={locked}
@@ -219,7 +253,7 @@ function PlanCard({
 
 function describeEdit(edit: PlanEdit): string {
   const parts = [
-    edit.titles && `titles: ${edit.titles.join(", ")}`,
+    edit.titles && `titles: ${edit.titles.join("; ")}`,
     edit.location && `location: ${edit.location}`,
     edit.days_back && `last ${edit.days_back} days`,
     edit.target && `target ${edit.target} postings`,
@@ -229,15 +263,19 @@ function describeEdit(edit: PlanEdit): string {
 
 // The server answers only when the run ends, so these steps advance on typical
 // timings from live runs. The last step stays open until the answer arrives.
-const WORK_STEPS = [
+const PLAN_STEPS = [
   { after: 0, text: "Reading your request" },
-  { after: 4, text: "Searching live postings on Adzuna" },
-  { after: 12, text: "Reading skills in parallel batches" },
-  { after: 32, text: "Measuring pay and demand, writing the brief" },
+  { after: 2, text: "Drafting a search plan" },
 ];
-const TYPICAL_SECONDS = 50;
+const SEARCH_STEPS = [
+  { after: 0, text: "Searching live postings on Adzuna" },
+  { after: 8, text: "Reading skills in parallel batches" },
+  { after: 28, text: "Measuring pay and demand, writing the brief" },
+];
 
-function WorkingCard({ startedAt }: { startedAt: number }) {
+function WorkingCard({ startedAt, searching }: { startedAt: number; searching: boolean }) {
+  const steps = searching ? SEARCH_STEPS : PLAN_STEPS;
+  const typicalSeconds = searching ? 45 : 5;
   const [elapsed, setElapsed] = useState(() => Math.max(0, (Date.now() - startedAt) / 1000));
 
   useEffect(() => {
@@ -247,20 +285,22 @@ function WorkingCard({ startedAt }: { startedAt: number }) {
     return () => window.clearInterval(timer);
   }, [startedAt]);
 
-  const current = WORK_STEPS.filter((step) => elapsed >= step.after).length - 1;
-  const progress = Math.min(95, (elapsed / TYPICAL_SECONDS) * 100);
+  const current = steps.filter((step) => elapsed >= step.after).length - 1;
+  const progress = Math.min(95, (elapsed / typicalSeconds) * 100);
 
   return (
     <div role="status" className="rounded-xl border border-run-line bg-run-soft/50 px-4 py-3.5">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[14px] font-medium text-ink">Scout is working on your brief</p>
+        <p className="text-[14px] font-medium text-ink">
+          {searching ? "Scout is working on your brief" : "Scout is preparing a search plan"}
+        </p>
         <span className="text-[13px] font-medium text-run tabular-nums">{elapsed.toFixed(0)}s</span>
       </div>
       <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-run-line/60">
         <div className="h-full rounded-full bg-run transition-[width] duration-200 ease-linear" style={{ width: `${progress}%` }} />
       </div>
       <ol className="mt-3 space-y-1.5">
-        {WORK_STEPS.map((step, index) => (
+        {steps.map((step, index) => (
           <li
             key={step.text}
             className={`flex items-center gap-2 text-[13px] ${index <= current ? "text-ink" : "text-muted/70"}`}
@@ -274,7 +314,9 @@ function WorkingCard({ startedAt }: { startedAt: number }) {
           </li>
         ))}
       </ol>
-      <p className="mt-3 text-[12px] text-muted">A brief usually takes 30 to 60 seconds.</p>
+      <p className="mt-3 text-[12px] text-muted">
+        {searching ? "A brief usually takes 30 to 60 seconds." : "You review the plan before any search runs."}
+      </p>
     </div>
   );
 }
@@ -370,7 +412,10 @@ export default function Thread({
       ))}
       {busy && (
         <AgentMessage at="Now">
-          <WorkingCard startedAt={session.startedAt} />
+          <WorkingCard
+            startedAt={session.startedAt}
+            searching={session.messages.some((m) => m.kind === "planReply")}
+          />
         </AgentMessage>
       )}
     </div>

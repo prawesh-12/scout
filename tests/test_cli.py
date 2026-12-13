@@ -36,6 +36,6 @@ def test_cli_saves_request_and_both_brief_formats(monkeypatch, capsys, tmp_path)
     main(str(tmp_path))
     output = capsys.readouterr().out
     assert "## Hiring outlook" in output
-    assert "days_back 30 -> 45" in output
+    assert "days back from 30 to 45" in output
     for name in ("request.json", "brief.json", "brief.md"):
         assert (tmp_path / name).exists()

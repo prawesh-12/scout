@@ -43,7 +43,7 @@ def test_page_can_pause_resume_and_receive_brief(monkeypatch):
     assert done["status"] == "done"
     assert done["brief"]["analysis"]["posting_count"] == 30
     assert done["markdown"].startswith("# Talent market brief")
-    assert "days_back 30 -> 14" in done["search_notes"][0]
+    assert "days back from 30 to 14" in done["search_notes"][0]
     assert "30 unique in total" in done["search_notes"][1]
 
     memory = client.get("/api/memory/anonymous").json()

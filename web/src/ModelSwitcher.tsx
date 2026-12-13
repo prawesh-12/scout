@@ -68,6 +68,9 @@ export default function ModelSwitcher({ providers, selected, onSelect, disabled 
             <ProviderLogo id={current.id} size={20} />
             <span className="font-medium">{current.name}</span>
             <span className="truncate text-muted max-sm:hidden">{current.model}</span>
+            {current.fallback && (
+              <span className="truncate text-muted max-md:hidden">· falls back to {current.fallback}</span>
+            )}
           </>
         ) : (
           <span className="text-muted">{noKeys ? "No API keys set" : "Loading models…"}</span>
@@ -101,7 +104,10 @@ export default function ModelSwitcher({ providers, selected, onSelect, disabled 
                   <span className={`block text-[13px] font-medium ${provider.available ? "text-ink" : "text-muted"}`}>
                     {provider.name}
                   </span>
-                  <span className="block truncate text-[12px] text-muted">{provider.model}</span>
+                  <span className="block truncate text-[12px] text-muted">
+                    {provider.model}
+                    {provider.available && provider.fallback && ` · falls back to ${provider.fallback}`}
+                  </span>
                 </span>
                 {provider.available ? (
                   provider.id === selected && <HIcon icon={Tick02Icon} size={16} className="text-accent" />

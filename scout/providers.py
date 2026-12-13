@@ -43,6 +43,7 @@ def list_providers() -> list[dict]:
             "name": name,
             "model": os.getenv(model_setting, default),
             "available": bool(os.getenv(key)),
+            "fallback": fallback_name(provider),
         }
         for provider, (name, key, model_setting, default, _) in PROVIDERS.items()
     ]
@@ -120,3 +121,10 @@ def structured(models: Models, schema: type[BaseModel]):
 def with_tool(models: Models, tool: BaseTool):
     callers = [m.bind_tools([tool], tool_choice=tool.name) for m in models.in_order()]
     return callers[0].with_fallbacks(callers[1:]) if len(callers) > 1 else callers[0]
+
+
+def fallback_name(provider: str) -> str | None:
+    backup = fallback_provider(provider)
+    if backup not in PROVIDERS or not os.getenv(PROVIDERS[backup][1]):
+        return None
+    return PROVIDERS[backup][0]

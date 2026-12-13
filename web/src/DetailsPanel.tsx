@@ -65,7 +65,7 @@ function inspectorHeading(session: Session | null, hasBrief: boolean): {
   icon: IconSvgElement;
 } {
   if (!session) {
-    return { title: "Research pipeline", subtitle: "5-stage market workflow", icon: Radar01Icon };
+    return { title: "Research pipeline", subtitle: "6-stage market workflow", icon: Radar01Icon };
   }
   if (hasBrief) {
     const brief = latestBrief(session)!.brief;

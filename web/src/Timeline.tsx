@@ -13,6 +13,8 @@ import {
 import type { Session } from "./session";
 import { HIcon, titleCase } from "./ui";
 
+const BATCH_SIZE = 20;
+
 type StepState = "pending" | "running" | "needs" | "done" | "skipped" | "stopped";
 type Step = { icon: IconSvgElement; title: string; state: StepState; details: string[] };
 
@@ -120,7 +122,8 @@ function buildSteps(session: Session | null): Step[] {
   write.state = "done";
   if (briefMsg?.kind === "brief") {
     const { analysis, outlook } = briefMsg.brief;
-    analyse.details = [`${analysis.posting_count} unique postings analysed`];
+    const batches = Math.ceil(analysis.posting_count / BATCH_SIZE);
+    analyse.details = [`${analysis.posting_count} postings in ${batches} parallel ${batches === 1 ? "batch" : "batches"}`];
     write.details = [`Outlook: ${outlook.rating}`];
   }
   return steps;

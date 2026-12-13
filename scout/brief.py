@@ -1,8 +1,10 @@
 import json
+import math
 from collections import Counter
 
 from langchain_core.exceptions import OutputParserException
 
+from scout.analysis import BATCH_SIZE
 from scout.insights import build_insights, salary_band
 from scout.prompts import BRIEF_PROMPT
 from scout.providers import Models, structured
@@ -27,6 +29,7 @@ EVIDENCE_FIELDS = {
 
 def build_run_notes(state: AgentState, shortfall: bool) -> list[str]:
     analysis = state["analysis"]
+    batches = math.ceil(analysis.posting_count / BATCH_SIZE)
     notes = [
         f"Asked: {question} Answer: {answer}"
         for answers in state.get("clarifications", [])
@@ -34,8 +37,9 @@ def build_run_notes(state: AgentState, shortfall: bool) -> list[str]:
     ]
     notes += state.get("run_notes", [])
     notes.append(
-        f"Analysed {analysis.posting_count} unique postings "
-        f"on {analysis.search_date}. Target was {analysis.target}."
+        f"Analysed {analysis.posting_count} unique postings in {batches} parallel "
+        f"{'batch' if batches == 1 else 'batches'} on {analysis.search_date}. "
+        f"Target was {analysis.target}."
     )
     if shortfall:
         notes.append(

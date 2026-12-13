@@ -86,9 +86,14 @@ def plan_search(
     return {"hiring_request": request, "search_plan": plan, "run_notes": notes}
 
 
+def show(value: object) -> str:
+    return "; ".join(value) if isinstance(value, list) else str(value)
+
+
 def describe_edits(before: SearchPlan, after: SearchPlan) -> list[str]:
     return [
-        f"{field} {getattr(before, field)} -> {getattr(after, field)}"
+        f"{field.replace('_', ' ')} from {show(getattr(before, field))} "
+        f"to {show(getattr(after, field))}"
         for field in PlanEdit.model_fields
         if getattr(before, field) != getattr(after, field)
     ]

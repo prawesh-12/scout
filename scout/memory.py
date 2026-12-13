@@ -81,8 +81,10 @@ def learn_from_run(saved: Preferences, state: AgentState) -> Preferences:
     if request.work_arrangement:
         update["work_arrangement"] = request.work_arrangement
     if state.get("plan_edits"):
-        update["days_back"] = state["reviewed_plan"].days_back
-        update["target"] = state["reviewed_plan"].target
+        for field in ("days_back", "target"):
+            value = getattr(state["reviewed_plan"], field)
+            default = SearchPlan.model_fields[field].default
+            update[field] = value if value != default else None
     search = f"{request.role}, {request.location}"
     recent = [s for s in saved.recent_searches if s.casefold() != search.casefold()]
     update["recent_searches"] = [search, *recent][:MAX_RECENT_SEARCHES]

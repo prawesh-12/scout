@@ -54,7 +54,7 @@ export type RunResponse =
   | { thread_id: string; status: "done"; brief: MarketBrief; markdown: string; search_notes: string[] }
   | { thread_id: string; status: "stopped"; message: string; notes: string[] };
 
-export type Provider = { id: string; name: string; model: string; available: boolean };
+export type Provider = { id: string; name: string; model: string; available: boolean; fallback: string | null };
 
 export async function getProviders(): Promise<Provider[]> {
   const response = await fetch("/api/providers");

@@ -228,7 +228,7 @@ def test_plan_pause_edit_reaches_250_postings_analysed_in_parallel(monkeypatch):
     assert len(result["posting_facts"]) == 250
     assert result["brief"].analysis.posting_count == 250
     assert result["brief"].analysis.unextracted_ids == []
-    assert "target 30 -> 250" in result["brief"].run_notes[0]
+    assert "target from 30 to 250" in result["brief"].run_notes[0]
 
 
 def test_fallback_model_answers_when_the_primary_keeps_failing(monkeypatch):

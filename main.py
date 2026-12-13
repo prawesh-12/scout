@@ -14,7 +14,7 @@ from scout.report import render_markdown, save_brief
 from scout.schemas import PlanEdit
 
 PLAN_FIELDS = {
-    "titles": "Titles, comma separated",
+    "titles": "Titles, separated by ;",
     "location": "Location",
     "days_back": "Days back",
     "target": "Target postings",
@@ -23,7 +23,7 @@ PLAN_FIELDS = {
 
 def review_in_terminal(plan: dict) -> dict:
     print(
-        f"\nSearch plan: {', '.join(plan['titles'])} in {plan['location']}, "
+        f"\nSearch plan: {'; '.join(plan['titles'])} in {plan['location']}, "
         f"last {plan['days_back']} days, target {plan['target']} postings."
     )
     if input("Press Enter to run it, or type e to edit: ").strip().lower() != "e":
@@ -32,10 +32,10 @@ def review_in_terminal(plan: dict) -> dict:
         edit = {}
         for field, label in PLAN_FIELDS.items():
             current = plan[field]
-            shown = ", ".join(current) if isinstance(current, list) else current
+            shown = "; ".join(current) if isinstance(current, list) else current
             value = input(f"{label} [{shown}]: ").strip()
             if value:
-                edit[field] = value.split(",") if field == "titles" else value
+                edit[field] = value.split(";") if field == "titles" else value
         try:
             return PlanEdit.model_validate(edit).model_dump()
         except ValidationError as error:
