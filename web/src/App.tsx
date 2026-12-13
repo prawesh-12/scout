@@ -730,7 +730,7 @@ function MemoryPanel({
       </div>
       {saved.length > 0 && (
         <p className="mt-1.5 text-[13px] text-muted">
-          Used as defaults in your next plan: {saved.join(" · ")}
+          Used as defaults in your next plan: {saved.join(", ")}
         </p>
       )}
       {memory.recent_searches.length > 0 && (

@@ -69,7 +69,7 @@ export default function ModelSwitcher({ providers, selected, onSelect, disabled 
             <span className="font-medium">{current.name}</span>
             <span className="truncate text-muted max-sm:hidden">{current.model}</span>
             {current.fallback && (
-              <span className="truncate text-muted max-md:hidden">· falls back to {current.fallback}</span>
+              <span className="truncate text-muted max-md:hidden">(fallback: {current.fallback})</span>
             )}
           </>
         ) : (
@@ -106,7 +106,7 @@ export default function ModelSwitcher({ providers, selected, onSelect, disabled 
                   </span>
                   <span className="block truncate text-[12px] text-muted">
                     {provider.model}
-                    {provider.available && provider.fallback && ` · falls back to ${provider.fallback}`}
+                    {provider.available && provider.fallback && `, fallback ${provider.fallback}`}
                   </span>
                 </span>
                 {provider.available ? (
