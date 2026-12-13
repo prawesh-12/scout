@@ -12,7 +12,11 @@ You enter a role and a location in the terminal or on the web page. If the reque
 
 The recruiter sends a request from the web page or the terminal. The agent asks questions if the request is unclear, then waits for the recruiter to approve the search plan. It searches Adzuna, broadens the search up to two times, analyses the postings in parallel, writes one brief, and remembers the recruiter's choices for the next run.
 
-![Talent Market Scout end to end](docs/architecture.png)
+![How the agent works with the recruiter](docs/overview.png)
+
+The same flow in more detail, with the services the agent uses:
+
+![Talent Market Scout end to end](docs/end-to-end.png)
 
 ### The graph
 
