@@ -44,10 +44,16 @@ def collect_postings(state: AgentState, model: BaseChatModel) -> AgentState:
         args = choose_search(state, model)
         incoming = search_jobs.invoke(args)
     except ToolException as error:
-        if not previous:
-            return {"stop_reason": str(error)}
-        note = f"Search stopped early: {error} Continuing with {len(previous)} matches."
-        return {"search_failed": True, "run_notes": [*state.get("run_notes", []), note]}
+        notes = state.get("run_notes", [])
+        if previous:
+            note = f"Search stopped early: {error} Continuing with {len(previous)} matches."
+            return {"search_failed": True, "run_notes": [*notes, note]}
+        if state["broaden_count"] < MAX_BROADENINGS:
+            # No matches yet, so try the wider search instead of giving up.
+            return {
+                "run_notes": [*notes, f"Search failed: {error} Trying a wider search."]
+            }
+        return {"stop_reason": str(error)}
     matches = merge_postings(previous, incoming, plan)
     excluded = len(incoming) - (len(matches) - len(previous))
     note = (

@@ -1,5 +1,6 @@
 import type { IconSvgElement } from "@hugeicons/react";
 import {
+  AlertCircleIcon,
   ArrowRight01Icon,
   ArrowUp02Icon,
   Cancel01Icon,
@@ -48,6 +49,17 @@ const STATUS: Record<Session["status"], { label: string; tone: Tone }> = {
   stopped: { label: "Stopped", tone: "neutral" },
   error: { label: "Error", tone: "bad" },
 };
+
+// The latest stop or error of a run, shown on top of the chat box instead of in the thread.
+function runNotice(session: Session | null) {
+  const last = session?.messages.at(-1);
+  if (last?.kind === "error") {
+    const hint = /try again/i.test(last.text) ? "" : " Try again, or check that the API server is running.";
+    return { text: last.text + hint, tone: "border-bad-line bg-bad-soft text-bad" };
+  }
+  if (last?.kind === "stopped") return { text: last.message, tone: "border-warn-line bg-warn-soft text-warn" };
+  return null;
+}
 
 const DOT_COLORS: Record<Tone, string> = {
   neutral: "bg-muted",
@@ -192,6 +204,7 @@ export default function App() {
     );
   });
 
+  const notice = runNotice(active);
   const locked = active?.status === "working" || active?.status === "questions";
   const canSend = !locked && provider !== null && draft.trim().length >= 3;
   const placeholder =
@@ -312,7 +325,7 @@ export default function App() {
             const isSelected = session.id === activeId;
             const brief = latestBrief(session)?.brief;
             const title = brief ? titleCase(brief.role) : session.request;
-            const subtitle = brief ? `${brief.location} · ${brief.analysis.posting_count} postings` : preview(session);
+            const subtitle = brief ? `${brief.location} · ${brief.analysis.posting_count} posting${brief.analysis.posting_count === 1 ? "" : "s"}` : preview(session);
 
             return (
               <li key={session.id} className="group relative mb-0.5">
@@ -550,57 +563,68 @@ export default function App() {
         </div>
 
         <div className="shrink-0 bg-canvas px-4 pt-2 pb-4 sm:px-8 sm:pb-5">
-          <form
-            onSubmit={start}
-            className="mx-auto max-w-4xl rounded-2xl border border-line bg-canvas p-3 shadow-[0_2px_10px_rgba(0,0,0,0.03)] transition-[border-color,box-shadow] duration-150 ease-out focus-within:border-line-strong focus-within:shadow-[0_4px_16px_rgba(0,0,0,0.06)]"
-          >
-            <label htmlFor="request" className="sr-only">
-              Hiring request
-            </label>
-            <textarea
-              ref={inputRef}
-              id="request"
-              rows={1}
-              value={draft}
-              disabled={locked}
-              placeholder={placeholder}
-              onChange={(e) => {
-                setDraft(e.target.value);
-                e.target.style.height = "auto";
-                e.target.style.height = `${Math.min(e.target.scrollHeight, 120)}px`;
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  e.currentTarget.form?.requestSubmit();
-                }
-              }}
-              className={`block max-h-[120px] min-h-10 w-full resize-none bg-transparent px-1 py-1 text-[14px] leading-relaxed text-ink placeholder:text-muted/75 focus:outline-none disabled:cursor-not-allowed ${
-                draft ? "overflow-y-auto" : "overflow-y-hidden"
-              }`}
-            />
-
-            <div className="mt-2 flex items-center justify-between gap-4 pt-1">
-              <ModelSwitcher
-                providers={providers}
-                selected={provider}
-                onSelect={chooseProvider}
+          <div className="mx-auto max-w-4xl">
+            {notice && (
+              <div
+                role="alert"
+                className={`mx-3 flex items-start gap-2 rounded-t-xl border border-b-0 px-3 py-2 text-[13px] leading-relaxed ${notice.tone}`}
+              >
+                <HIcon icon={AlertCircleIcon} size={15} className="mt-0.5 shrink-0" />
+                <p>{notice.text}</p>
+              </div>
+            )}
+            <form
+              onSubmit={start}
+              className="rounded-2xl border border-line bg-canvas p-3 shadow-[0_2px_10px_rgba(0,0,0,0.03)] transition-[border-color,box-shadow] duration-150 ease-out focus-within:border-line-strong focus-within:shadow-[0_4px_16px_rgba(0,0,0,0.06)]"
+            >
+              <label htmlFor="request" className="sr-only">
+                Hiring request
+              </label>
+              <textarea
+                ref={inputRef}
+                id="request"
+                rows={1}
+                value={draft}
                 disabled={locked}
+                placeholder={placeholder}
+                onChange={(e) => {
+                  setDraft(e.target.value);
+                  e.target.style.height = "auto";
+                  e.target.style.height = `${Math.min(e.target.scrollHeight, 120)}px`;
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    e.currentTarget.form?.requestSubmit();
+                  }
+                }}
+                className={`block max-h-[120px] min-h-10 w-full resize-none bg-transparent px-1 py-1 text-[14px] leading-relaxed text-ink placeholder:text-muted/75 focus:outline-none disabled:cursor-not-allowed ${
+                  draft ? "overflow-y-auto" : "overflow-y-hidden"
+                }`}
               />
 
-              <button
-                type="submit"
-                disabled={!canSend}
-                aria-label="Send request"
-                className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-xl px-3 text-[13px] font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed ${
-                  canSend ? "bg-ink text-white hover:bg-[#26282e]" : "bg-muted-surface text-muted"
-                }`}
-              >
-                <span>Scout</span>
-                <HIcon icon={ArrowUp02Icon} size={15} />
-              </button>
-            </div>
-          </form>
+              <div className="mt-2 flex items-center justify-between gap-4 pt-1">
+                <ModelSwitcher
+                  providers={providers}
+                  selected={provider}
+                  onSelect={chooseProvider}
+                  disabled={locked}
+                />
+
+                <button
+                  type="submit"
+                  disabled={!canSend}
+                  aria-label="Send request"
+                  className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-xl px-3 text-[13px] font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed ${
+                    canSend ? "bg-ink text-white hover:bg-[#26282e]" : "bg-muted-surface text-muted"
+                  }`}
+                >
+                  <span>Scout</span>
+                  <HIcon icon={ArrowUp02Icon} size={15} />
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       </main>
 

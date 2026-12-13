@@ -1,7 +1,5 @@
 import {
-  AlertCircleIcon,
   ArrowRight01Icon,
-  FolderSearchIcon,
   HelpCircleIcon,
   CircleIcon,
   Loading03Icon,
@@ -208,29 +206,9 @@ function MessageView({
         </AgentMessage>
       );
     case "stopped":
-      return (
-        <AgentMessage at={message.at}>
-          <div className="flex items-start gap-2.5 rounded-xl border border-line bg-subtle/60 px-4 py-3 text-[14px] text-ink">
-            <HIcon icon={FolderSearchIcon} size={17} className="mt-0.5 text-muted" />
-            <p className="leading-relaxed">{message.message}</p>
-          </div>
-        </AgentMessage>
-      );
     case "error":
-      return (
-        <AgentMessage at={message.at}>
-          <div
-            role="alert"
-            className="flex items-start gap-2.5 rounded-xl border border-bad-line bg-bad-soft px-4 py-3 text-[14px] text-bad"
-          >
-            <HIcon icon={AlertCircleIcon} size={17} className="mt-0.5 text-bad" />
-            <p className="leading-relaxed">
-              {message.text}
-              {!/try again/i.test(message.text) && " Try again, or verify that the API server is running."}
-            </p>
-          </div>
-        </AgentMessage>
-      );
+      // Shown above the chat box instead, see runNotice in App.tsx.
+      return null;
   }
 }
 

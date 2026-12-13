@@ -85,8 +85,7 @@ function buildSteps(session: Session | null): Step[] {
   }
 
   if (session.status === "error") {
-    const err = session.messages.findLast((m) => m.kind === "error");
-    const detail = err?.kind === "error" ? err.text : "Run failed.";
+    const detail = "Run failed";
     if (!answered) {
       steps[0].state = "stopped";
       steps[0].details = [detail];
@@ -114,10 +113,9 @@ function buildSteps(session: Session | null): Step[] {
     const reason = stop?.kind === "stopped" ? stop.message : "";
     if (reason.startsWith("I still need")) {
       steps[1].state = "stopped";
-      steps[1].details = [reason];
+      steps[1].details = ["Not enough detail to search"];
     } else {
       steps[2].state = "stopped";
-      steps[2].details = [...session.searchNotes, reason].filter(Boolean);
     }
     return steps;
   }

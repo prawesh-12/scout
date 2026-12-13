@@ -126,7 +126,7 @@ export function preview(session: Session): string {
     case "questions":
       return last.questions[0];
     case "brief":
-      return `${last.brief.outlook.rating} · ${last.brief.analysis.posting_count} postings`;
+      return `${last.brief.outlook.rating} · ${last.brief.analysis.posting_count} posting${last.brief.analysis.posting_count === 1 ? "" : "s"}`;
     case "stopped":
       return last.message;
     case "error":

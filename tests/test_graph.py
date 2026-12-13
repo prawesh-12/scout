@@ -105,16 +105,35 @@ def test_failed_retry_analyses_earlier_matches(monkeypatch):
     assert any("403" in note for note in result["brief"].run_notes)
 
 
-def test_first_search_failure_stops_without_brief(monkeypatch):
+def test_search_that_always_fails_stops_after_the_wider_searches(monkeypatch):
     replies = [
         intake(),
         ("TitleOptions", {"alternatives": ["Data Specialist"]}),
         search(),
+        search("Data Specialist"),
+        search("Data Specialist", days=60),
     ]
-    graph, _ = offline_graph(monkeypatch, replies, [None])
+    graph, searches = offline_graph(monkeypatch, replies, [None, None, None])
     result = graph.invoke(CLEAR, THREAD)
     assert "403" in result["stop_reason"]
     assert "brief" not in result
+    assert len(searches) == 3
+
+
+def test_failed_first_search_recovers_with_the_wider_search(monkeypatch):
+    replies = [
+        intake(),
+        ("TitleOptions", {"alternatives": ["Data Specialist"]}),
+        search(),
+        search("Data Specialist"),
+        facts(range(20)),
+        facts(range(20, 30)),
+        draft(),
+    ]
+    graph, _ = offline_graph(monkeypatch, replies, [None, range(30)])
+    result = graph.invoke(CLEAR, THREAD)
+    assert result["brief"].analysis.posting_count == 30
+    assert result["run_notes"][0].startswith("Search failed:")
 
 
 def test_malformed_model_reply_is_retried_once(monkeypatch):
