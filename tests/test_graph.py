@@ -155,3 +155,27 @@ def test_uppercase_country_code_is_normalized_for_search(monkeypatch):
     )
     assert searches[0]["where"] == "Pune"
     assert result["brief"].analysis.posting_count == 30
+
+
+def test_broad_role_asks_for_the_field_even_if_the_model_does_not(monkeypatch):
+    graph, searches = offline_graph(
+        monkeypatch, [intake("Engineer", "Hyderabad", "in")]
+    )
+    paused = graph.invoke(
+        {"original_request": "Engineer, Hyderabad", "broaden_count": 0}, THREAD
+    )
+    assert paused["__interrupt__"][0].value == [
+        "What kind of engineer are you hiring, for example which field?"
+    ]
+    assert not searches
+
+
+def test_country_without_adzuna_data_stops_before_search(monkeypatch):
+    graph, searches = offline_graph(
+        monkeypatch, [intake("Software Engineer", "Tokyo", "jp")]
+    )
+    result = graph.invoke(
+        {"original_request": "Software Engineer, Tokyo", "broaden_count": 0}, THREAD
+    )
+    assert result["stop_reason"].startswith("Adzuna has no job data for Tokyo.")
+    assert not searches

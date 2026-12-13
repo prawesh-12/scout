@@ -10,7 +10,7 @@ import {
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import type { Session } from "./session";
-import { HIcon } from "./ui";
+import { HIcon, titleCase } from "./ui";
 
 type StepState = "pending" | "running" | "needs" | "done" | "skipped" | "stopped";
 type Step = { icon: IconSvgElement; title: string; state: StepState; details: string[] };
@@ -65,8 +65,8 @@ function buildSteps(session: Session | null): Step[] {
   const briefMsg = session.messages.findLast((m) => m.kind === "brief");
   steps[0].details =
     briefMsg?.kind === "brief"
-      ? [`${briefMsg.brief.role} · ${briefMsg.brief.location}`]
-      : ["Parsing role, location & scope"];
+      ? [`${titleCase(briefMsg.brief.role)} · ${briefMsg.brief.location}`]
+      : [session.request];
 
   if (session.status === "working") {
     if (!answered) {

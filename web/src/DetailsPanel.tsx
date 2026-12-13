@@ -17,7 +17,7 @@ import {
 import { useEffect, useState, type ReactNode } from "react";
 import { latestBrief, type Session } from "./session";
 import Timeline from "./Timeline";
-import { HIcon, titleCase } from "./ui";
+import { HIcon, money, payBand, titleCase } from "./ui";
 
 function Section({ title, icon, children }: { title: string; icon: IconSvgElement; children: ReactNode }) {
   return (
@@ -115,10 +115,10 @@ export default function DetailsPanel({ session }: { session: Session | null }) {
               <Row label="Outlook" value={brief.outlook.rating} icon={TradeUpIcon} />
               <Row
                 label="Median pay"
-                value={pay ? `${pay.currency} ${Math.round(pay.median).toLocaleString("en-US")}` : "Not advertised"}
+                value={pay ? money(pay.median, pay.currency) : "Not advertised"}
                 icon={Wallet01Icon}
               />
-              <Row label="Pay band" value={brief.recommendation.salary_band ?? "Not available"} icon={DollarCircleIcon} />
+              <Row label="Pay band" value={pay ? payBand(pay) : "Not available"} icon={DollarCircleIcon} />
               <Row label="Postings" value={String(brief.analysis.posting_count)} icon={FileSearchIcon} />
               <Row label="Last 7 days" value={String(brief.analysis.recent_count)} icon={Calendar03Icon} />
               {session && <DurationRow session={session} />}

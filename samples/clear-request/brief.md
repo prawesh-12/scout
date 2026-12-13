@@ -1,6 +1,6 @@
 # Talent market brief: Data Analyst, Bangalore
 
-In Bangalore, demand for Data Analysts remains steady with multiple recent openings from a variety of employers. The advertised compensation is competitive, though only a few postings reveal salary details. Core skills sought include SQL, Power BI, Tableau, Python, and Excel.
+Employers in Bangalore are actively seeking Data Analysts, with a steady flow of recent job postings. Compensation details appear in a modest share of listings, indicating some pay transparency. Core skills in demand include SQL, analytics, reporting, data governance, and Power BI.
 
 ## Insights
 
@@ -10,19 +10,19 @@ In Bangalore, demand for Data Analysts remains steady with multiple recent openi
 | Top hiring employers: Eurofins GSC IT DC (3), Cisco (2), Euromonitor (2), Smiths Detection (2), Target (2). | 11 | Medium |
 | 5 of 50 postings advertise pay (10%). | 50 | High |
 | Median advertised annual pay is INR 1,450,000, middle 50% INR 1,100,000 - INR 1,600,000. | 5 | Medium |
-| SQL is requested in 23 of 50 postings. | 23 | High |
-| Power BI is requested in 17 of 50 postings. | 17 | Medium |
-| Tableau is requested in 13 of 50 postings. | 13 | Medium |
+| SQL is requested in 5 of 50 postings. | 5 | Medium |
+| Analytics is requested in 4 of 50 postings. | 4 | Low |
+| Reporting is requested in 4 of 50 postings. | 4 | Low |
 
 ## Recommendations
 
 - **Job title:** Data Analyst
 - **Salary band:** INR 1,100,000 - INR 1,600,000
-- **Lead skills:** SQL, Power BI, Tableau, Python, Excel
+- **Lead skills:** SQL, Analytics, Reporting, Data Governance, Power BI
 
 ## Hiring outlook
 
-**Favourable** - Recent postings from several top employers and competitive median pay indicate steady demand and sufficient talent.
+**Competitive** - A large number of employers have posted recent openings for this role, showing strong demand.
 
 ## Run notes
 

@@ -1,7 +1,7 @@
 {
   "role": "Data Analyst",
   "location": "Bangalore",
-  "summary": "In Bangalore, demand for Data Analysts remains steady with multiple recent openings from a variety of employers. The advertised compensation is competitive, though only a few postings reveal salary details. Core skills sought include SQL, Power BI, Tableau, Python, and Excel.",
+  "summary": "Employers in Bangalore are actively seeking Data Analysts, with a steady flow of recent job postings. Compensation details appear in a modest share of listings, indicating some pay transparency. Core skills in demand include SQL, analytics, reporting, data governance, and Power BI.",
   "insights": [
     {
       "finding": "50 relevant postings found, 18 posted in the last 7 days.",
@@ -148,77 +148,37 @@
       ]
     },
     {
-      "finding": "SQL is requested in 23 of 50 postings.",
-      "posting_count": 23,
-      "confidence": "High",
+      "finding": "SQL is requested in 5 of 50 postings.",
+      "posting_count": 5,
+      "confidence": "Medium",
       "source_ids": [
         "5983734064",
         "6000805227",
         "5996767200",
-        "5991319463",
-        "5986177203",
-        "5970531286",
-        "5994548741",
-        "5973111570",
-        "5990723811",
-        "5987462482",
-        "5964494066",
         "5983333533",
-        "6000814523",
-        "6000805333",
-        "5975254354",
-        "5964782207",
-        "5988869388",
-        "5993508417",
-        "6001429083",
-        "5967974292",
-        "5996926719",
-        "5993596793",
-        "5972595057"
+        "5993596793"
       ]
     },
     {
-      "finding": "Power BI is requested in 17 of 50 postings.",
-      "posting_count": 17,
-      "confidence": "Medium",
+      "finding": "Analytics is requested in 4 of 50 postings.",
+      "posting_count": 4,
+      "confidence": "Low",
       "source_ids": [
-        "5983734064",
-        "5996767200",
-        "5991319463",
-        "5986177203",
-        "5970531286",
-        "5994548741",
-        "5973111570",
-        "5990723811",
-        "5987462482",
-        "5983333533",
-        "6000814523",
-        "5964782207",
-        "5988869388",
-        "5993508417",
-        "6001429083",
-        "5967974292",
-        "5996926719"
+        "5987835937",
+        "5986479610",
+        "5989786317",
+        "5996255177"
       ]
     },
     {
-      "finding": "Tableau is requested in 13 of 50 postings.",
-      "posting_count": 13,
-      "confidence": "Medium",
+      "finding": "Reporting is requested in 4 of 50 postings.",
+      "posting_count": 4,
+      "confidence": "Low",
       "source_ids": [
-        "5991319463",
-        "5986177203",
-        "5970531286",
-        "5994548741",
-        "5973111570",
-        "5990723811",
-        "5987462482",
-        "5983333533",
-        "6000814523",
-        "5964782207",
-        "5993508417",
-        "6001429083",
-        "5996926719"
+        "5987835937",
+        "5989786317",
+        "5996255177",
+        "5984919007"
       ]
     }
   ],
@@ -227,15 +187,15 @@
     "salary_band": "INR 1,100,000 - INR 1,600,000",
     "top_skills": [
       "SQL",
-      "Power BI",
-      "Tableau",
-      "Python",
-      "Excel"
+      "Analytics",
+      "Reporting",
+      "Data Governance",
+      "Power BI"
     ]
   },
   "outlook": {
-    "rating": "Favourable",
-    "reason": "Recent postings from several top employers and competitive median pay indicate steady demand and sufficient talent."
+    "rating": "Competitive",
+    "reason": "A large number of employers have posted recent openings for this role, showing strong demand."
   },
   "run_notes": [
     "Data Analyst in Bangalore, 30 days: 50 readable, 0 excluded, 50 unique in total.",
@@ -311,105 +271,51 @@
     "top_skills": [
       {
         "name": "SQL",
-        "count": 23,
+        "count": 5,
         "source_ids": [
           "5983734064",
           "6000805227",
           "5996767200",
-          "5991319463",
-          "5986177203",
-          "5970531286",
-          "5994548741",
-          "5973111570",
-          "5990723811",
-          "5987462482",
-          "5964494066",
           "5983333533",
-          "6000814523",
-          "6000805333",
-          "5975254354",
-          "5964782207",
-          "5988869388",
-          "5993508417",
-          "6001429083",
-          "5967974292",
-          "5996926719",
-          "5993596793",
-          "5972595057"
-        ]
-      },
-      {
-        "name": "Power BI",
-        "count": 17,
-        "source_ids": [
-          "5983734064",
-          "5996767200",
-          "5991319463",
-          "5986177203",
-          "5970531286",
-          "5994548741",
-          "5973111570",
-          "5990723811",
-          "5987462482",
-          "5983333533",
-          "6000814523",
-          "5964782207",
-          "5988869388",
-          "5993508417",
-          "6001429083",
-          "5967974292",
-          "5996926719"
-        ]
-      },
-      {
-        "name": "Tableau",
-        "count": 13,
-        "source_ids": [
-          "5991319463",
-          "5986177203",
-          "5970531286",
-          "5994548741",
-          "5973111570",
-          "5990723811",
-          "5987462482",
-          "5983333533",
-          "6000814523",
-          "5964782207",
-          "5993508417",
-          "6001429083",
-          "5996926719"
-        ]
-      },
-      {
-        "name": "Python",
-        "count": 12,
-        "source_ids": [
-          "6000805227",
-          "5986177203",
-          "5994548741",
-          "5973111570",
-          "5990723811",
-          "5964494066",
-          "5983333533",
-          "6000805333",
-          "5975254354",
-          "5964782207",
-          "6001429083",
           "5993596793"
         ]
       },
       {
-        "name": "Excel",
-        "count": 8,
+        "name": "Analytics",
+        "count": 4,
         "source_ids": [
-          "5991319463",
-          "5970531286",
-          "5987462482",
-          "5964494066",
-          "6000814523",
-          "5964782207",
-          "5993508417",
-          "5972595057"
+          "5987835937",
+          "5986479610",
+          "5989786317",
+          "5996255177"
+        ]
+      },
+      {
+        "name": "Reporting",
+        "count": 4,
+        "source_ids": [
+          "5987835937",
+          "5989786317",
+          "5996255177",
+          "5984919007"
+        ]
+      },
+      {
+        "name": "Data Governance",
+        "count": 3,
+        "source_ids": [
+          "5987835937",
+          "5989786317",
+          "5988271203"
+        ]
+      },
+      {
+        "name": "Power BI",
+        "count": 3,
+        "source_ids": [
+          "5983734064",
+          "5996767200",
+          "5988869388"
         ]
       }
     ],

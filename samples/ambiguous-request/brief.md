@@ -1,36 +1,36 @@
 # Talent market brief: Software Engineer, Austin
 
-There is strong demand for software engineers in Austin, reflected by a solid number of recent job postings. About half of the postings disclosed pay, showing competitive compensation levels. Key skills in demand include AI, Python, and C++.
+Employers in Austin are actively posting for Software Engineers, with a steady flow of recent listings and multiple companies competing for talent. Compensation details are frequently disclosed, reflecting transparent pay practices. The role emphasizes expertise in AI, TypeScript, and .NET technologies.
 
 ## Insights
 
 | Finding | Postings | Confidence |
 | --- | --- | --- |
-| 35 relevant postings found, 18 posted in the last 7 days. | 35 | High |
+| 36 relevant postings found, 18 posted in the last 7 days. | 36 | High |
 | Top hiring employers: Amazon (6), Oracle (6), IBM (2), Jobot (2), Q2 Software (2). | 18 | Medium |
-| 18 of 35 postings advertise pay (51%). | 35 | High |
+| 18 of 36 postings advertise pay (50%). | 36 | High |
 | Median advertised annual pay is USD 169,050, middle 50% USD 138,750 - USD 183,262. | 18 | Medium |
-| AI is requested in 6 of 35 postings. | 6 | Medium |
-| Python is requested in 5 of 35 postings. | 5 | Medium |
-| C++ is requested in 3 of 35 postings. | 3 | Low |
+| AI is requested in 2 of 36 postings. | 2 | Low |
+| TypeScript is requested in 2 of 36 postings. | 2 | Low |
+| .NET is requested in 1 of 36 postings. | 1 | Low |
 
 ## Recommendations
 
 - **Job title:** Software Engineer
 - **Salary band:** USD 138,750 - USD 183,262
-- **Lead skills:** AI, Python, C++, AWS, Edge Computing
+- **Lead skills:** AI, TypeScript, .NET, .NET Core, ASP.NET
 
 ## Hiring outlook
 
-**Competitive** - Many employers are actively posting for this profile, indicating high competition among hiring firms.
+**Competitive** - Many employers are posting and recent listings are abundant, showing strong demand.
 
 ## Run notes
 
-- Asked: What engineering discipline (e.g., software, mechanical, civil) are you looking for? Answer: Software engineering
+- Asked: Which engineering discipline are you hiring for? Answer: Software engineering
 - Asked: Do you want to target the whole Texas region or a specific city? Answer: Austin
 - Software Engineer in Austin, 30 days: 50 readable, 38 excluded, 12 unique in total.
-- Software Developer in Austin, 30 days: 50 readable, 27 excluded, 35 unique in total.
-- Analysed 35 unique postings on 2026-12-13. Target was 30.
+- Software Developer in Austin, 30 days: 50 readable, 26 excluded, 36 unique in total.
+- Analysed 36 unique postings on 2026-12-13. Target was 30.
 - Pay is the advertised amount in the search country's currency.
 - A salary range counts as its midpoint.
 - Adzuna reports hourly, daily and monthly pay as yearly amounts.
@@ -77,3 +77,4 @@ Each insight's posting IDs are listed in brief.json.
 - 6000935031: https://www.adzuna.com/land/ad/6000935031
 - 5992068209: https://www.adzuna.com/land/ad/5992068209
 - 5999248328: https://www.adzuna.com/details/5999248328
+- 5989718421: https://www.adzuna.com/details/5989718421

@@ -2,11 +2,14 @@ from langchain_core.exceptions import OutputParserException
 from langchain_core.language_models import BaseChatModel
 from langgraph.types import interrupt
 
+from scout.adzuna import ADZUNA_COUNTRIES
 from scout.prompts import INTAKE_PROMPT, TITLE_PROMPT
 from scout.providers import structured
 from scout.schemas import AgentState, HiringRequest, SearchPlan, TitleOptions
 
 MAX_CLARIFICATION_ROUNDS = 2
+# Job titles too broad to search on their own, such as "Engineer".
+BROAD_ROLES = {"engineer", "developer", "manager", "analyst", "consultant", "designer"}
 
 
 def clarification_questions(request: HiringRequest) -> list[str]:
@@ -14,6 +17,10 @@ def clarification_questions(request: HiringRequest) -> list[str]:
         return request.questions
     if not request.role:
         return ["Which job title should I search for?"]
+    if request.role.strip().casefold() in BROAD_ROLES:
+        return [
+            f"What kind of {request.role.strip().lower()} are you hiring, for example which field?"
+        ]
     if not request.location or not request.country:
         return ["Which city or region and country should I search?"]
     return []
@@ -26,6 +33,12 @@ def read_request(state: AgentState, model: BaseChatModel) -> AgentState:
     request = structured(model, HiringRequest).invoke(messages)
     if request is None:
         raise OutputParserException("No hiring request returned")
+
+    if request.country and request.country not in ADZUNA_COUNTRIES:
+        countries = ", ".join(sorted(ADZUNA_COUNTRIES.values()))
+        return {
+            "stop_reason": f"Adzuna has no job data for {request.location}. Try a city in {countries}."
+        }
 
     questions = clarification_questions(request)
     if questions and len(history) >= MAX_CLARIFICATION_ROUNDS:

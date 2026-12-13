@@ -8,7 +8,7 @@ import {
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { useState } from "react";
-import type { Insight } from "./api";
+import type { Insight, MarketBrief } from "./api";
 
 export function HIcon({
   icon,
@@ -178,6 +178,18 @@ export function download(name: string, text: string, type: string) {
 
 export function fileName(role: string, location: string) {
   return `${role}-${location}`.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+}
+
+export type Pay = NonNullable<MarketBrief["analysis"]["pay"]>;
+
+export function money(amount: number, currency: string) {
+  return `${currency} ${Math.round(amount).toLocaleString("en-US")}`;
+}
+
+/** "INR 900,000" for one value, "INR 1,100,000 – 1,600,000" for a range. */
+export function payBand(pay: Pay) {
+  if (Math.round(pay.p25) === Math.round(pay.p75)) return money(pay.p25, pay.currency);
+  return `${money(pay.p25, pay.currency)} – ${Math.round(pay.p75).toLocaleString("en-US")}`;
 }
 
 export function titleCase(text: string) {

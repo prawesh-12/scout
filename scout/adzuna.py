@@ -7,6 +7,29 @@ from pydantic import ValidationError
 
 from scout.schemas import JobPosting
 
+# The countries Adzuna has job data for, checked against the live API.
+ADZUNA_COUNTRIES = {
+    "at": "Austria",
+    "au": "Australia",
+    "be": "Belgium",
+    "br": "Brazil",
+    "ca": "Canada",
+    "ch": "Switzerland",
+    "de": "Germany",
+    "es": "Spain",
+    "fr": "France",
+    "gb": "United Kingdom",
+    "in": "India",
+    "it": "Italy",
+    "mx": "Mexico",
+    "nl": "Netherlands",
+    "nz": "New Zealand",
+    "pl": "Poland",
+    "sg": "Singapore",
+    "us": "United States",
+    "za": "South Africa",
+}
+
 
 def parse_posting(row: dict) -> JobPosting:
     return JobPosting(

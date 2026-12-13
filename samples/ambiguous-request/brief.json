@@ -1,11 +1,11 @@
 {
   "role": "Software Engineer",
   "location": "Austin",
-  "summary": "There is strong demand for software engineers in Austin, reflected by a solid number of recent job postings. About half of the postings disclosed pay, showing competitive compensation levels. Key skills in demand include AI, Python, and C++.",
+  "summary": "Employers in Austin are actively posting for Software Engineers, with a steady flow of recent listings and multiple companies competing for talent. Compensation details are frequently disclosed, reflecting transparent pay practices. The role emphasizes expertise in AI, TypeScript, and .NET technologies.",
   "insights": [
     {
-      "finding": "35 relevant postings found, 18 posted in the last 7 days.",
-      "posting_count": 35,
+      "finding": "36 relevant postings found, 18 posted in the last 7 days.",
+      "posting_count": 36,
       "confidence": "High",
       "source_ids": [
         "5996272974",
@@ -42,7 +42,8 @@
         "5992220861",
         "6000935031",
         "5992068209",
-        "5999248328"
+        "5999248328",
+        "5989718421"
       ]
     },
     {
@@ -71,8 +72,8 @@
       ]
     },
     {
-      "finding": "18 of 35 postings advertise pay (51%).",
-      "posting_count": 35,
+      "finding": "18 of 36 postings advertise pay (50%).",
+      "posting_count": 36,
       "confidence": "High",
       "source_ids": [
         "5996272974",
@@ -109,7 +110,8 @@
         "5992220861",
         "6000935031",
         "5992068209",
-        "5999248328"
+        "5999248328",
+        "5989718421"
       ]
     },
     {
@@ -138,38 +140,29 @@
       ]
     },
     {
-      "finding": "AI is requested in 6 of 35 postings.",
-      "posting_count": 6,
-      "confidence": "Medium",
-      "source_ids": [
-        "5964988857",
-        "5980531765",
-        "5966895741",
-        "5981891270",
-        "5992220861",
-        "6000935031"
-      ]
-    },
-    {
-      "finding": "Python is requested in 5 of 35 postings.",
-      "posting_count": 5,
-      "confidence": "Medium",
-      "source_ids": [
-        "5992379691",
-        "5999028462",
-        "5973565856",
-        "5992220861",
-        "6000935031"
-      ]
-    },
-    {
-      "finding": "C++ is requested in 3 of 35 postings.",
-      "posting_count": 3,
+      "finding": "AI is requested in 2 of 36 postings.",
+      "posting_count": 2,
       "confidence": "Low",
       "source_ids": [
-        "5994422570",
-        "6001209512",
-        "5973565856"
+        "5992220861",
+        "6000935031"
+      ]
+    },
+    {
+      "finding": "TypeScript is requested in 2 of 36 postings.",
+      "posting_count": 2,
+      "confidence": "Low",
+      "source_ids": [
+        "5975947797",
+        "5992379691"
+      ]
+    },
+    {
+      "finding": ".NET is requested in 1 of 36 postings.",
+      "posting_count": 1,
+      "confidence": "Low",
+      "source_ids": [
+        "5971350147"
       ]
     }
   ],
@@ -178,22 +171,22 @@
     "salary_band": "USD 138,750 - USD 183,262",
     "top_skills": [
       "AI",
-      "Python",
-      "C++",
-      "AWS",
-      "Edge Computing"
+      "TypeScript",
+      ".NET",
+      ".NET Core",
+      "ASP.NET"
     ]
   },
   "outlook": {
     "rating": "Competitive",
-    "reason": "Many employers are actively posting for this profile, indicating high competition among hiring firms."
+    "reason": "Many employers are posting and recent listings are abundant, showing strong demand."
   },
   "run_notes": [
-    "Asked: What engineering discipline (e.g., software, mechanical, civil) are you looking for? Answer: Software engineering",
+    "Asked: Which engineering discipline are you hiring for? Answer: Software engineering",
     "Asked: Do you want to target the whole Texas region or a specific city? Answer: Austin",
     "Software Engineer in Austin, 30 days: 50 readable, 38 excluded, 12 unique in total.",
-    "Software Developer in Austin, 30 days: 50 readable, 27 excluded, 35 unique in total.",
-    "Analysed 35 unique postings on 2026-12-13. Target was 30.",
+    "Software Developer in Austin, 30 days: 50 readable, 26 excluded, 36 unique in total.",
+    "Analysed 36 unique postings on 2026-12-13. Target was 30.",
     "Pay is the advertised amount in the search country's currency.",
     "A salary range counts as its midpoint.",
     "Adzuna reports hourly, daily and monthly pay as yearly amounts.",
@@ -203,7 +196,7 @@
   ],
   "analysis": {
     "search_date": "2026-12-13",
-    "posting_count": 35,
+    "posting_count": 36,
     "target": 30,
     "recent_count": 18,
     "top_employers": [
@@ -285,50 +278,39 @@
     "top_skills": [
       {
         "name": "AI",
-        "count": 6,
+        "count": 2,
         "source_ids": [
-          "5964988857",
-          "5980531765",
-          "5966895741",
-          "5981891270",
           "5992220861",
           "6000935031"
         ]
       },
       {
-        "name": "Python",
-        "count": 5,
-        "source_ids": [
-          "5992379691",
-          "5999028462",
-          "5973565856",
-          "5992220861",
-          "6000935031"
-        ]
-      },
-      {
-        "name": "C++",
-        "count": 3,
-        "source_ids": [
-          "5994422570",
-          "6001209512",
-          "5973565856"
-        ]
-      },
-      {
-        "name": "AWS",
+        "name": "TypeScript",
         "count": 2,
         "source_ids": [
-          "5971557628",
-          "6001190820"
+          "5975947797",
+          "5992379691"
         ]
       },
       {
-        "name": "Edge Computing",
-        "count": 2,
+        "name": ".NET",
+        "count": 1,
         "source_ids": [
-          "5980531765",
-          "5981891270"
+          "5971350147"
+        ]
+      },
+      {
+        "name": ".NET Core",
+        "count": 1,
+        "source_ids": [
+          "5971350147"
+        ]
+      },
+      {
+        "name": "ASP.NET",
+        "count": 1,
+        "source_ids": [
+          "5971350147"
         ]
       }
     ],
@@ -369,6 +351,7 @@
     "5992220861": "https://www.adzuna.com/land/ad/5992220861",
     "6000935031": "https://www.adzuna.com/land/ad/6000935031",
     "5992068209": "https://www.adzuna.com/land/ad/5992068209",
-    "5999248328": "https://www.adzuna.com/details/5999248328"
+    "5999248328": "https://www.adzuna.com/details/5999248328",
+    "5989718421": "https://www.adzuna.com/details/5989718421"
   }
 }

@@ -41,7 +41,10 @@ import {
   SourceLinks,
   download,
   fileName,
+  money,
+  payBand,
   titleCase,
+  type Pay,
 } from "./ui";
 
 const TABS = [
@@ -62,18 +65,6 @@ const OUTLOOK: Record<MarketBrief["outlook"]["rating"], { text: string; dot: str
   Competitive: { text: "text-warn", dot: "bg-warn", card: "border-warn-line bg-warn-soft" },
   "Hard to fill": { text: "text-bad", dot: "bg-bad", card: "border-bad-line bg-bad-soft" },
 };
-
-type Pay = NonNullable<MarketBrief["analysis"]["pay"]>;
-
-function money(amount: number, currency: string) {
-  return `${currency} ${Math.round(amount).toLocaleString("en-US")}`;
-}
-
-/** "INR 900,000" for one value, "INR 1,100,000 – 1,600,000" for a range. */
-function payBand(pay: Pay) {
-  if (Math.round(pay.p25) === Math.round(pay.p75)) return money(pay.p25, pay.currency);
-  return `${money(pay.p25, pay.currency)} – ${Math.round(pay.p75).toLocaleString("en-US")}`;
-}
 
 function salaries(count: number) {
   return `${count} ${count === 1 ? "salary" : "salaries"}`;
@@ -519,7 +510,7 @@ export default function BriefView({
               <Figure
                 label="Total postings"
                 value={String(total)}
-                detail={total < analysis.target ? `Below target (${analysis.target})` : `Target was ${analysis.target}`}
+                detail={total < analysis.target ? "Small sample, confidence lowered" : "Unique matching postings"}
                 icon={FileSearchIcon}
               />
               <Figure

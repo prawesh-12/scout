@@ -4,7 +4,23 @@ A talent scout agent that turns a hiring request into a market brief. The brief 
 
 You enter a role and a location in the terminal or on the web page. If the request is unclear, the agent asks you a few questions. Then it searches Adzuna, analyses the matching postings, and writes the brief as JSON and Markdown.
 
-![How a request moves through the graph](docs/graph.png)
+![The Talent Market Scout start page](docs/landing.png)
+
+---
+
+## Architecture
+
+The recruiter sends a request. If it is unclear, the agent pauses and asks for the missing details. Then it searches the jobs API, retries up to two times when there are too few matches, and sends back one brief.
+
+![How the agent works with the recruiter](docs/overview.png)
+
+The graph below shows the same flow as code. Each box is a node in `scout/graph.py`, and each diamond is a routing decision.
+
+<p align="center">
+  <img src="docs/graph.png" alt="How a request moves through the graph" width="480">
+</p>
+
+---
 
 ## Tech stack
 
@@ -17,6 +33,8 @@ You enter a role and a location in the terminal or on the web page. If the reque
 | Server | FastAPI and Uvicorn |
 | Web page | React 19, TypeScript, Vite, and Tailwind CSS |
 | Tests | pytest, with simulated model and API replies |
+
+---
 
 ## Set up the project
 
@@ -38,6 +56,8 @@ Open `.env` and add your Adzuna app ID and key. Then set `LLM_PROVIDER` and the 
 
 Pick a model that your account can use and that supports tool calls. Keep your keys in `.env`. Git ignores that file.
 
+---
+
 ## Run it in the terminal
 
 ```bash
@@ -51,6 +71,8 @@ The agent saves `request.json`, `brief.json`, and `brief.md` in `output/`. To sa
 ```
 
 Each live request uses your provider and Adzuna quotas.
+
+---
 
 ## Run the web page
 
@@ -78,6 +100,8 @@ To work on the page, run `npm run dev` in `web/` instead of the build. Vite send
 
 The server keeps paused runs in memory. If the server restarts, those runs are lost.
 
+---
+
 ## How to deploy on Render
 
 The `Dockerfile` builds the web page and starts the API in one container. The `render.yaml` file describes the Render service.
@@ -100,16 +124,20 @@ Keep these points in mind after you deploy:
 - The service runs as one process, because paused runs are kept in memory. Do not add more workers.
 - Anyone with the link can use your API quotas.
 
+---
+
 ## How a request moves through the code
 
 1. `main.py` starts a new thread. `scout/providers.py` creates the Groq, Gemini, or Claude model. `scout/graph.py` connects the steps, and `scout/schemas.py` defines the data that passes between them.
-2. `scout/request.py` reads the request. The prompts for intake, title ideas, and search are in `scout/prompts.py`. The graph saves its progress in memory, and the terminal resumes it on the same thread. If you close the process, that progress is lost.
+2. `scout/request.py` reads the request. It always asks for the field when the role is a broad title such as "Engineer". It stops with a clear message when Adzuna has no data for the country. The prompts for intake, title ideas, and search are in `scout/prompts.py`. The graph saves its progress in memory, and the terminal resumes it on the same thread. If you close the process, that progress is lost.
 3. `scout/jobs.py` asks the model to call the search tool. The code checks the arguments against the search plan. Then `scout/adzuna.py` requests up to 50 postings. `scout/matching.py` keeps postings whose title and location match, and removes duplicates by ID or URL.
 4. The search stops at 30 unique matches or after two broader searches. The first retry uses a related title. The second retry widens the date window from 30 to 60 days. A temporary API failure gets one retry. If a later search fails, the agent analyses the earlier matches and says so in the run notes.
 5. `scout/analysis.py` sends the postings to the model in batches of 20. The model returns the skills in each posting. `scout/metrics.py` does all the counting in Python. It counts recent postings and top employers, and it computes the median pay and the middle 50%. It counts each skill once per posting and merges spellings such as Postgres and PostgreSQL.
 6. `scout/brief.py` asks the model for three things only: the summary, a job title, and the hiring outlook. The job title must be one of the searched or observed titles. Python sets every number and every confidence tag, in `scout/insights.py`. `scout/report.py` writes the JSON and renders the same data as Markdown.
 
 To try it, enter "Data Analyst, Bangalore" for a direct search. Enter "Engineer, Texas" to see the clarifying questions.
+
+---
 
 ## How the numbers are calculated
 
@@ -118,6 +146,8 @@ To try it, enter "Data Analyst, Bangalore" for a direct search. Enter "Engineer,
 - **Recent** means posted in the last 7 days. A posting without a readable date does not count as recent.
 - **Confidence** depends on how many postings support an insight. Fewer than 5 is Low, 5 to 19 is Medium, and 20 or more is High. These cutoffs separate a few examples from a repeated pattern. They are not a statistical test. If the search ended below its target of 30, every tag drops one level. A pay insight counts only the postings that show pay.
 - The JSON brief maps every posting ID to its source link. You can trace each insight back to its postings.
+
+---
 
 ## Known limitations
 
@@ -129,6 +159,8 @@ To try it, enter "Data Analyst, Bangalore" for a direct search. Enter "Engineer,
 - Adzuna gives a short part of each job description. Skill counts show only what those parts mention.
 - Postings show how many employers are hiring. They do not show how many candidates are available.
 
+---
+
 ## Samples
 
 The `samples/` folder has two live runs with Groq `openai/gpt-oss-120b` and Adzuna:
@@ -137,6 +169,8 @@ The `samples/` folder has two live runs with Groq `openai/gpt-oss-120b` and Adzu
 - `samples/ambiguous-request/` is "Engineer, Texas". The agent asks two questions first.
 
 Each folder holds `request.json` with the questions and answers, plus `brief.json` and `brief.md`. The design decisions and the failures we found are in [the write-up](docs/write-up.md).
+
+---
 
 ## Run the tests
 

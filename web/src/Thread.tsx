@@ -3,8 +3,10 @@ import {
   ArrowRight01Icon,
   FolderSearchIcon,
   HelpCircleIcon,
+  CircleIcon,
   Loading03Icon,
   Radar01Icon,
+  Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import BriefView from "./BriefView";
@@ -112,6 +114,16 @@ function QuestionsCard({
   );
 }
 
+// The server answers only when the run ends, so these steps advance on typical
+// timings from live runs. The last step stays open until the answer arrives.
+const WORK_STEPS = [
+  { after: 0, text: "Reading your request" },
+  { after: 4, text: "Searching live postings on Adzuna" },
+  { after: 12, text: "Reading skills from each posting" },
+  { after: 32, text: "Measuring pay and demand, writing the brief" },
+];
+const TYPICAL_SECONDS = 50;
+
 function WorkingCard({ startedAt }: { startedAt: number }) {
   const [elapsed, setElapsed] = useState(() => Math.max(0, (Date.now() - startedAt) / 1000));
 
@@ -122,21 +134,34 @@ function WorkingCard({ startedAt }: { startedAt: number }) {
     return () => window.clearInterval(timer);
   }, [startedAt]);
 
+  const current = WORK_STEPS.filter((step) => elapsed >= step.after).length - 1;
+  const progress = Math.min(95, (elapsed / TYPICAL_SECONDS) * 100);
+
   return (
-    <div
-      role="status"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-run-line bg-run-soft/50 px-4 py-3.5"
-    >
-      <div className="flex items-center gap-3">
-        <HIcon icon={Loading03Icon} size={18} className="animate-spin text-run" />
-        <div>
-          <p className="text-[14px] font-medium text-ink">Researching live postings on Adzuna</p>
-          <p className="text-[13px] text-muted">
-            Extracting pay bands, skills, and employer demand. This usually takes 15 to 45 seconds.
-          </p>
-        </div>
+    <div role="status" className="rounded-xl border border-run-line bg-run-soft/50 px-4 py-3.5">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-[14px] font-medium text-ink">Scout is working on your brief</p>
+        <span className="text-[13px] font-medium text-run tabular-nums">{elapsed.toFixed(0)}s</span>
       </div>
-      <span className="text-[13px] font-medium text-run tabular-nums">{elapsed.toFixed(1)}s</span>
+      <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-run-line/60">
+        <div className="h-full rounded-full bg-run transition-[width] duration-200 ease-linear" style={{ width: `${progress}%` }} />
+      </div>
+      <ol className="mt-3 space-y-1.5">
+        {WORK_STEPS.map((step, index) => (
+          <li
+            key={step.text}
+            className={`flex items-center gap-2 text-[13px] ${index <= current ? "text-ink" : "text-muted/70"}`}
+          >
+            <HIcon
+              icon={index < current ? Tick02Icon : index === current ? Loading03Icon : CircleIcon}
+              size={14}
+              className={index < current ? "text-good" : index === current ? "animate-spin text-run" : ""}
+            />
+            {step.text}
+          </li>
+        ))}
+      </ol>
+      <p className="mt-3 text-[12px] text-muted">A brief usually takes 30 to 60 seconds.</p>
     </div>
   );
 }
