@@ -1,8 +1,9 @@
 import json
 from datetime import date
 
-from scout.analysis import analyse_postings, extract_posting_facts
+from scout.analysis import analyse_postings, dispatch_batches, extract_skills
 from scout.metrics import annual_salary, calculate_pay, count_recent, count_skills
+from scout.providers import Models
 from scout.schemas import JobPosting, PostingFacts, PostingFactsBatch, SearchPlan
 
 PLAN = SearchPlan(titles=["Data Analyst"], location="Bangalore", country="in")
@@ -51,7 +52,7 @@ class EchoModel:
 def test_four_postings_give_75_percent_disclosure_and_80000_median():
     postings = [posting(1, 60000), posting(2, 80000), posting(3, 100000), posting(4)]
     state = {"postings": postings, "search_plan": PLAN}
-    analysis = analyse_postings(state, EchoModel())["analysis"]
+    analysis = analyse_postings(state)["analysis"]
     assert len(analysis.pay.source_ids) / analysis.posting_count == 0.75
     assert analysis.pay.median == 80000
     assert (analysis.pay.p25, analysis.pay.p75) == (70000, 90000)
@@ -89,15 +90,21 @@ def test_only_dated_postings_from_the_last_week_are_recent():
     assert count_recent(postings, today) == 1
 
 
-def test_201_postings_use_batches_and_one_median():
+def test_201_postings_fan_out_to_batches_and_merge_into_one_median():
     postings = [posting(i, 1000 + i) for i in range(201)]
-    model = EchoModel(drop_ids={"5"})
-    facts = extract_posting_facts(postings, model)
-    assert model.batch_sizes == [20] * 10 + [1]
-    assert len(facts) == 200 and "invented" not in facts
+    sends = dispatch_batches({"postings": postings})
+    assert [len(send.arg["batch"]) for send in sends] == [20] * 10 + [1]
+    assert {send.node for send in sends} == {"extract_skills"}
 
-    analysis = analyse_postings({"postings": postings, "search_plan": PLAN}, model)
-    analysis = analysis["analysis"]
+    model = EchoModel(drop_ids={"5"})
+    facts = []
+    for send in sends:
+        facts += extract_skills(send.arg, Models(model))["posting_facts"]
+    assert len(facts) == 200
+    assert "invented" not in {item.source_id for item in facts}
+
+    state = {"postings": postings, "search_plan": PLAN, "posting_facts": facts}
+    analysis = analyse_postings(state)["analysis"]
     assert analysis.pay.median == 1100
     assert analysis.top_skills[0].count == 200
     assert analysis.unextracted_ids == ["5"]

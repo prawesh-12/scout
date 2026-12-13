@@ -1,6 +1,13 @@
 import pytest
+from langchain_anthropic import ChatAnthropic
+from langchain_core.messages import AIMessage
+from langchain_core.outputs import ChatGeneration, ChatResult
+from langgraph.store.memory import InMemoryStore
 from langgraph.types import Command
 
+from scout.graph import run_config
+from scout.memory import load_preferences
+from scout.schemas import PlanEdit
 from tests.fakes import draft, facts, intake, offline_graph, search
 
 THREAD = {"configurable": {"thread_id": "recruiter"}}
@@ -14,8 +21,8 @@ def test_clear_request_reaches_target_without_pausing(monkeypatch, provider):
         intake(),
         ("TitleOptions", {"alternatives": ["Data Specialist"]}),
         search(),
-        facts(range(20)),
-        facts(range(20, 30)),
+        facts(),
+        facts(),
         draft(),
     ]
     graph, searches = offline_graph(monkeypatch, replies, [range(30)], provider)
@@ -36,13 +43,13 @@ def test_resume_uses_answers_before_search(monkeypatch):
         intake("Backend Engineer", "Austin", "us"),
         ("TitleOptions", {"alternatives": ["Backend Developer"]}),
         search("Backend Engineer", "Austin", "us"),
-        facts(range(20)),
-        facts(range(20, 30)),
+        facts(),
+        facts(),
         draft("Backend Engineer"),
     ]
     graph, searches = offline_graph(monkeypatch, replies, [range(30)])
     paused = graph.invoke(VAGUE, THREAD)
-    assert paused["__interrupt__"][0].value == [question]
+    assert paused["__interrupt__"][0].value["questions"] == [question]
     assert not searches
     answers = {question: "Backend Engineer in Austin"}
     result = graph.invoke(Command(resume=answers), THREAD)
@@ -71,8 +78,8 @@ def test_sparse_search_keeps_unique_matches_across_three_rounds(monkeypatch):
         search(),
         search("Data Specialist"),
         search("Data Specialist", days=60),
-        facts(range(20)),
-        facts(range(20, 23)),
+        facts(),
+        facts(),
         draft(),
     ]
     graph, searches = offline_graph(
@@ -94,7 +101,7 @@ def test_failed_retry_analyses_earlier_matches(monkeypatch):
         ("TitleOptions", {"alternatives": ["Data Specialist"]}),
         search(),
         search("Data Specialist"),
-        facts([1, 2]),
+        facts(),
         draft(),
     ]
     graph, searches = offline_graph(monkeypatch, replies, [[1, 2], None])
@@ -126,8 +133,8 @@ def test_failed_first_search_recovers_with_the_wider_search(monkeypatch):
         ("TitleOptions", {"alternatives": ["Data Specialist"]}),
         search(),
         search("Data Specialist"),
-        facts(range(20)),
-        facts(range(20, 30)),
+        facts(),
+        facts(),
         draft(),
     ]
     graph, _ = offline_graph(monkeypatch, replies, [None, range(30)])
@@ -140,7 +147,7 @@ def test_malformed_model_reply_is_retried_once(monkeypatch):
     broken = ("HiringRequest", {"role": "Data Analyst"})
     graph, _ = offline_graph(monkeypatch, [broken, intake(None, "Texas", "us", ["Q?"])])
     result = graph.invoke(VAGUE, THREAD)
-    assert result["__interrupt__"][0].value == ["Q?"]
+    assert result["__interrupt__"][0].value["questions"] == ["Q?"]
 
 
 def test_search_keeps_plan_filters_when_model_changes_them(monkeypatch):
@@ -148,8 +155,8 @@ def test_search_keeps_plan_filters_when_model_changes_them(monkeypatch):
         intake(),
         ("TitleOptions", {"alternatives": ["Data Specialist"]}),
         search("Something Else", "Mumbai", "us", 90),
-        facts(range(20)),
-        facts(range(20, 30)),
+        facts(),
+        facts(),
         draft(),
     ]
     graph, searches = offline_graph(monkeypatch, replies, [range(30)])
@@ -164,8 +171,8 @@ def test_uppercase_country_code_is_normalized_for_search(monkeypatch):
         intake("Design Engineer", "Pune", "IN"),
         ("TitleOptions", {"alternatives": ["Product Design Engineer"]}),
         search("Design Engineer", "Pune", "in"),
-        facts(range(20)),
-        facts(range(20, 30)),
+        facts(),
+        facts(),
         draft("Design Engineer"),
     ]
     graph, searches = offline_graph(monkeypatch, replies, [range(30)])
@@ -183,7 +190,7 @@ def test_broad_role_asks_for_the_field_even_if_the_model_does_not(monkeypatch):
     paused = graph.invoke(
         {"original_request": "Engineer, Hyderabad", "broaden_count": 0}, THREAD
     )
-    assert paused["__interrupt__"][0].value == [
+    assert paused["__interrupt__"][0].value["questions"] == [
         "What kind of engineer are you hiring, for example which field?"
     ]
     assert not searches
@@ -198,3 +205,71 @@ def test_country_without_adzuna_data_stops_before_search(monkeypatch):
     )
     assert result["stop_reason"].startswith("Adzuna has no job data for Tokyo.")
     assert not searches
+
+
+def test_plan_pause_edit_reaches_250_postings_analysed_in_parallel(monkeypatch):
+    replies = [
+        intake(),
+        ("TitleOptions", {"alternatives": ["Data Specialist"]}),
+        search(),
+        *[facts()] * 13,
+        draft(),
+    ]
+    graph, searches = offline_graph(monkeypatch, replies, [range(250)])
+    paused = graph.invoke({**CLEAR, "review_plan": True}, THREAD)
+    pause = paused["__interrupt__"][0].value
+    assert pause["type"] == "plan"
+    assert pause["plan"]["titles"] == ["Data Analyst", "Data Specialist"]
+    assert not searches
+
+    edit = PlanEdit(target=250).model_dump()
+    result = graph.invoke(Command(resume=edit), THREAD)
+    assert len(searches) == 1
+    assert len(result["posting_facts"]) == 250
+    assert result["brief"].analysis.posting_count == 250
+    assert result["brief"].analysis.unextracted_ids == []
+    assert "target 30 -> 250" in result["brief"].run_notes[0]
+
+
+def test_fallback_model_answers_when_the_primary_keeps_failing(monkeypatch):
+    def claude_reply(self, messages, **kwargs):
+        name, args = intake(None, "Texas", "us", ["From the fallback?"])
+        call = {"type": "tool_use", "id": "call", "name": name, "input": args}
+        message = AIMessage(
+            content=[call], tool_calls=[{"id": "call", "name": name, "args": args}]
+        )
+        return ChatResult(generations=[ChatGeneration(message=message)])
+
+    monkeypatch.setattr(ChatAnthropic, "_generate", claude_reply)
+    backup = ChatAnthropic(model="claude-test", api_key="offline")
+    broken = ("HiringRequest", {"role": "x"})
+    graph, _ = offline_graph(monkeypatch, [broken, broken], fallback=backup)
+    result = graph.invoke(VAGUE, THREAD)
+    assert result["__interrupt__"][0].value["questions"] == ["From the fallback?"]
+
+
+def test_store_remembers_currency_and_window_for_the_next_run(monkeypatch):
+    store = InMemoryStore()
+    rest = [
+        ("TitleOptions", {"alternatives": []}),
+        search(),
+        facts(),
+        facts(),
+        draft(),
+    ]
+    usd = ("HiringRequest", intake()[1] | {"currency": "usd"})
+    graph, _ = offline_graph(monkeypatch, [usd, *rest], [range(30)], store=store)
+    config = run_config("first", "recruiter-1")
+    graph.invoke({**CLEAR, "review_plan": True}, config)
+    graph.invoke(Command(resume=PlanEdit(days_back=14).model_dump()), config)
+    saved = load_preferences(store, "recruiter-1")
+    assert (saved.currency, saved.days_back) == ("USD", 14)
+    assert saved.recent_searches == ["Data Analyst, Bangalore"]
+
+    graph, searches = offline_graph(
+        monkeypatch, [intake(), *rest], [range(30)], store=store
+    )
+    result = graph.invoke(CLEAR, run_config("second", "recruiter-1"))
+    assert searches[0]["max_days_old"] == 14
+    assert result["hiring_request"].currency == "USD"
+    assert result["run_notes"][0].startswith("Used saved preferences: currency USD")

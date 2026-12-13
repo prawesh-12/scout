@@ -80,12 +80,14 @@ function inspectorHeading(session: Session | null, hasBrief: boolean): {
       return { title: "Active research", subtitle: "Querying Adzuna & extracting pay", icon: Loading03Icon };
     case "questions":
       return { title: "Scope clarification", subtitle: "Waiting for your answers", icon: HelpCircleIcon };
+    case "plan":
+      return { title: "Plan review", subtitle: "Waiting for your approval", icon: HelpCircleIcon };
     case "stopped":
       return { title: "Run stopped", subtitle: "No brief generated", icon: FolderSearchIcon };
     case "error":
       return { title: "Run error", subtitle: "Check API server & model quota", icon: AlertCircleIcon };
     default:
-      return { title: "Research pipeline", subtitle: "5-stage market workflow", icon: Radar01Icon };
+      return { title: "Research pipeline", subtitle: "6-stage market workflow", icon: Radar01Icon };
   }
 }
 
@@ -136,6 +138,8 @@ export default function DetailsPanel({ session }: { session: Session | null }) {
                     ? "Searching & analysing"
                     : session.status === "questions"
                       ? "Awaiting clarification"
+                      : session.status === "plan"
+                        ? "Awaiting plan approval"
                       : session.status === "stopped"
                         ? "Stopped early"
                         : "Failed"

@@ -10,6 +10,7 @@ import {
   InboxIcon,
   Menu02Icon,
   PaintBoardIcon,
+  Clock01Icon,
   PencilEdit02Icon,
   Radar01Icon,
   Search01Icon,
@@ -18,12 +19,24 @@ import {
   Stethoscope02Icon,
 } from "@hugeicons/core-free-icons";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { getProviders, sendAnswers, startRun, type Provider, type RunResponse } from "./api";
+import {
+  clearMemory,
+  getMemory,
+  getProviders,
+  sendAnswers,
+  sendPlan,
+  startRun,
+  type PlanEdit,
+  type Preferences,
+  type Provider,
+  type RunResponse,
+} from "./api";
 import DetailsPanel from "./DetailsPanel";
 import ModelSwitcher from "./ModelSwitcher";
 import {
   applyAnswers,
   applyError,
+  applyPlanReply,
   applyResponse,
   latestBrief,
   loadSessions,
@@ -45,6 +58,7 @@ const EXAMPLES: { request: string; note: string; icon: IconSvgElement }[] = [
 const STATUS: Record<Session["status"], { label: string; tone: Tone }> = {
   working: { label: "Working", tone: "run" },
   questions: { label: "Needs you", tone: "warn" },
+  plan: { label: "Needs you", tone: "warn" },
   done: { label: "Ready", tone: "good" },
   stopped: { label: "Stopped", tone: "neutral" },
   error: { label: "Error", tone: "bad" },
@@ -94,6 +108,7 @@ export default function App() {
   const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false);
   const [providers, setProviders] = useState<Provider[]>([]);
   const [provider, setProvider] = useState<string | null>(() => savedProvider());
+  const [memory, setMemory] = useState<Preferences | null>(null);
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -104,6 +119,17 @@ export default function App() {
   useEffect(() => {
     saveSessions(sessions);
   }, [sessions]);
+
+  const finished = sessions.filter((session) => session.status === "done").length;
+  useEffect(() => {
+    getMemory()
+      .then(setMemory)
+      .catch(() => setMemory(null));
+  }, [finished]);
+
+  function forget() {
+    clearMemory().then(() => getMemory().then(setMemory)).catch(() => setMemory(null));
+  }
 
   useEffect(() => {
     getProviders()
@@ -174,6 +200,13 @@ export default function App() {
     run(id, () => sendAnswers(threadId, answers));
   }
 
+  function review(edit: PlanEdit) {
+    if (!active?.threadId) return;
+    const { id, threadId } = active;
+    update(id, (session) => applyPlanReply(session, edit));
+    run(id, () => sendPlan(threadId, edit));
+  }
+
   function removeSession(id: string) {
     setSessions((all) => all.filter((session) => session.id !== id));
     if (activeId === id) setActiveId(null);
@@ -193,7 +226,7 @@ export default function App() {
 
   const filteredSessions = sessions.filter((session) => {
     if (filter === "Ready" && session.status !== "done") return false;
-    if (filter === "Needs you" && session.status !== "questions") return false;
+    if (filter === "Needs you" && session.status !== "questions" && session.status !== "plan") return false;
     if (!query.trim()) return true;
     const q = query.toLowerCase();
     const brief = latestBrief(session)?.brief;
@@ -205,12 +238,14 @@ export default function App() {
   });
 
   const notice = runNotice(active);
-  const locked = active?.status === "working" || active?.status === "questions";
+  const locked = active?.status === "working" || active?.status === "questions" || active?.status === "plan";
   const canSend = !locked && provider !== null && draft.trim().length >= 3;
   const placeholder =
     active?.status === "questions"
       ? "Answer the questions above"
-      : active?.status === "working"
+      : active?.status === "plan"
+        ? "Approve or edit the search plan above"
+        : active?.status === "working"
         ? "Scout is researching…"
         : "e.g. Data Analyst, Bangalore";
 
@@ -518,7 +553,7 @@ export default function App() {
         <div className="scroll-stable flex-1 overflow-x-hidden overflow-y-auto px-4 pt-6 pb-4 sm:px-8">
           {active ? (
             <div className="mx-auto w-full max-w-4xl min-w-0">
-              <Thread session={active} onAnswer={answer} />
+              <Thread session={active} onAnswer={answer} onReview={review} />
             </div>
           ) : (
             <div className="mx-auto flex max-w-2xl flex-col justify-center py-8 sm:py-14">
@@ -528,6 +563,8 @@ export default function App() {
               <p className="mt-3 max-w-[56ch] text-[14px] leading-relaxed text-muted">
                 Enter a role and location below to get advertised pay bands, priority skills, hiring outlook, and verifiable Adzuna postings.
               </p>
+
+              {memory && <MemoryPanel memory={memory} onPick={pickExample} onForget={forget} />}
 
               <div className="mt-8">
                 <p className="mb-2 text-[13px] font-medium text-muted">Try a market query</p>
@@ -657,6 +694,57 @@ export default function App() {
               <DetailsPanel session={active} />
             </div>
           </aside>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MemoryPanel({
+  memory,
+  onPick,
+  onForget,
+}: {
+  memory: Preferences;
+  onPick: (request: string) => void;
+  onForget: () => void;
+}) {
+  const saved = [
+    memory.currency && `Currency ${memory.currency}`,
+    memory.work_arrangement && titleCase(memory.work_arrangement),
+    memory.days_back && `Last ${memory.days_back} days`,
+    memory.target && `Target ${memory.target} postings`,
+  ].filter(Boolean) as string[];
+  if (!saved.length && !memory.recent_searches.length) return null;
+
+  return (
+    <div className="mt-8 rounded-xl border border-line bg-subtle/40 px-4 py-3">
+      <div className="flex items-center justify-between gap-3">
+        <p className="flex items-center gap-2 text-[13px] font-medium text-ink">
+          <HIcon icon={Clock01Icon} size={15} className="text-accent" />
+          Scout remembers
+        </p>
+        <button type="button" onClick={onForget} className="text-[13px] font-medium text-muted hover:text-bad">
+          Forget
+        </button>
+      </div>
+      {saved.length > 0 && (
+        <p className="mt-1.5 text-[13px] text-muted">
+          Used as defaults in your next plan: {saved.join(" · ")}
+        </p>
+      )}
+      {memory.recent_searches.length > 0 && (
+        <div className="mt-2.5 flex flex-wrap gap-1.5">
+          {memory.recent_searches.map((search) => (
+            <button
+              key={search}
+              type="button"
+              onClick={() => onPick(search)}
+              className="rounded-full border border-line bg-canvas px-2.5 py-1 text-[13px] text-ink transition-colors duration-150 ease-out hover:border-accent hover:text-accent"
+            >
+              {search}
+            </button>
+          ))}
         </div>
       )}
     </div>

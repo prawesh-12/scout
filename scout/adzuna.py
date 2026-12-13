@@ -46,8 +46,12 @@ def parse_posting(row: dict) -> JobPosting:
     )
 
 
-def fetch_page(country: str, params: dict) -> list[dict]:
-    url = f"https://api.adzuna.com/v1/api/jobs/{country}/search/1"
+PAGE_SIZE = 50
+MAX_PAGES = 10
+
+
+def fetch_page(country: str, params: dict, page: int = 1) -> list[dict]:
+    url = f"https://api.adzuna.com/v1/api/jobs/{country}/search/{page}"
     for attempt in range(2):
         if attempt:
             time.sleep(1)
@@ -78,12 +82,30 @@ def fetch_page(country: str, params: dict) -> list[dict]:
     raise ToolException(error)
 
 
+def fetch_rows(country: str, params: dict, max_results: int) -> list[dict]:
+    rows = []
+    for page in range(1, MAX_PAGES + 1):
+        try:
+            batch = fetch_page(country, params, page)
+        except ToolException:
+            if rows:
+                break
+            raise
+        rows += batch
+        if len(batch) < PAGE_SIZE or len(rows) >= max_results:
+            break
+    return rows
+
+
 @tool
 def search_jobs(
-    title: str, location: str, country: str, days_back: int
+    title: str, location: str, country: str, days_back: int, max_results: int = 50
 ) -> list[JobPosting]:
-    """Search Adzuna using one planned title, location, country code and age limit."""
-    rows = fetch_page(
+    """Search Adzuna using one planned title, location, country code and age limit.
+
+    max_results above 50 reads more result pages.
+    """
+    rows = fetch_rows(
         country,
         {
             "app_id": os.environ["ADZUNA_APP_ID"],
@@ -91,8 +113,9 @@ def search_jobs(
             "what": title,
             "where": location,
             "max_days_old": days_back,
-            "results_per_page": 50,
+            "results_per_page": PAGE_SIZE,
         },
+        max_results,
     )
     postings = []
     for row in rows:

@@ -2,11 +2,10 @@ import json
 from collections import Counter
 
 from langchain_core.exceptions import OutputParserException
-from langchain_core.language_models import BaseChatModel
 
 from scout.insights import build_insights, salary_band
 from scout.prompts import BRIEF_PROMPT
-from scout.providers import structured
+from scout.providers import Models, structured
 from scout.schemas import AgentState, BriefDraft, MarketBrief, Recommendation
 
 ASSUMPTIONS = [
@@ -58,7 +57,7 @@ def build_run_notes(state: AgentState, shortfall: bool) -> list[str]:
     return notes + ASSUMPTIONS
 
 
-def build_brief(state: AgentState, model: BaseChatModel) -> AgentState:
+def build_brief(state: AgentState, models: Models) -> AgentState:
     analysis = state["analysis"]
     request = state["hiring_request"]
     postings = state["postings"]
@@ -77,7 +76,7 @@ def build_brief(state: AgentState, model: BaseChatModel) -> AgentState:
         "search_fell_short": shortfall,
     }
     messages = [("system", BRIEF_PROMPT), ("human", json.dumps(details))]
-    draft = structured(model, BriefDraft).invoke(messages)
+    draft = structured(models, BriefDraft).invoke(messages)
     if draft is None:
         raise OutputParserException("No brief returned")
 

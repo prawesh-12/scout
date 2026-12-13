@@ -14,3 +14,4 @@ docs
 tests
 web/node_modules
 web/dist
+.scout/

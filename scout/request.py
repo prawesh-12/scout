@@ -1,11 +1,19 @@
 from langchain_core.exceptions import OutputParserException
-from langchain_core.language_models import BaseChatModel
+from langchain_core.runnables import RunnableConfig
+from langgraph.store.base import BaseStore
 from langgraph.types import interrupt
 
 from scout.adzuna import ADZUNA_COUNTRIES
+from scout.memory import apply_preferences, load_preferences, user_id
 from scout.prompts import INTAKE_PROMPT, TITLE_PROMPT
-from scout.providers import structured
-from scout.schemas import AgentState, HiringRequest, SearchPlan, TitleOptions
+from scout.providers import Models, structured
+from scout.schemas import (
+    AgentState,
+    HiringRequest,
+    PlanEdit,
+    SearchPlan,
+    TitleOptions,
+)
 
 MAX_CLARIFICATION_ROUNDS = 2
 # Job titles too broad to search on their own, such as "Engineer".
@@ -26,11 +34,11 @@ def clarification_questions(request: HiringRequest) -> list[str]:
     return []
 
 
-def read_request(state: AgentState, model: BaseChatModel) -> AgentState:
+def read_request(state: AgentState, models: Models) -> AgentState:
     history = state.get("clarifications", [])
     details = f"Request: {state['original_request']}\nPrior answers: {history}"
     messages = [("system", INTAKE_PROMPT), ("human", details)]
-    request = structured(model, HiringRequest).invoke(messages)
+    request = structured(models, HiringRequest).invoke(messages)
     if request is None:
         raise OutputParserException("No hiring request returned")
 
@@ -51,14 +59,16 @@ def read_request(state: AgentState, model: BaseChatModel) -> AgentState:
 
 
 def ask_questions(state: AgentState) -> AgentState:
-    answers = interrupt(state["questions"])
+    answers = interrupt({"type": "questions", "questions": state["questions"]})
     return {"clarifications": [*state.get("clarifications", []), answers]}
 
 
-def plan_search(state: AgentState, model: BaseChatModel) -> AgentState:
+def plan_search(
+    state: AgentState, config: RunnableConfig, store: BaseStore, models: Models
+) -> AgentState:
     request = state["hiring_request"]
     messages = [("system", TITLE_PROMPT), ("human", request.model_dump_json())]
-    options = structured(model, TitleOptions).invoke(messages)
+    options = structured(models, TitleOptions).invoke(messages)
     if options is None:
         raise OutputParserException("No search options returned")
 
@@ -68,4 +78,37 @@ def plan_search(state: AgentState, model: BaseChatModel) -> AgentState:
         if title and title.casefold() not in {item.casefold() for item in titles}:
             titles.append(title)
     plan = SearchPlan(titles=titles, location=request.location, country=request.country)
-    return {"search_plan": plan}
+    preferences = load_preferences(store, user_id(config))
+    request, plan, used = apply_preferences(request, plan, preferences)
+    notes = state.get("run_notes", [])
+    if used:
+        notes = [*notes, "Used saved preferences: " + ", ".join(used) + "."]
+    return {"hiring_request": request, "search_plan": plan, "run_notes": notes}
+
+
+def describe_edits(before: SearchPlan, after: SearchPlan) -> list[str]:
+    return [
+        f"{field} {getattr(before, field)} -> {getattr(after, field)}"
+        for field in PlanEdit.model_fields
+        if getattr(before, field) != getattr(after, field)
+    ]
+
+
+def review_plan(state: AgentState) -> AgentState:
+    plan = state["search_plan"]
+    reply = interrupt({"type": "plan", "plan": plan.model_dump()})
+    # Callers send every field, because Command(resume={}) does not resume.
+    edit = PlanEdit.model_validate(reply)
+    reviewed = plan.model_copy(update=edit.model_dump(exclude_none=True))
+    edits = describe_edits(plan, reviewed)
+    note = (
+        "You edited the search plan: " + "; ".join(edits) + "."
+        if edits
+        else "You approved the search plan as proposed."
+    )
+    return {
+        "search_plan": reviewed,
+        "reviewed_plan": reviewed,
+        "plan_edits": edits,
+        "run_notes": [*state.get("run_notes", []), note],
+    }

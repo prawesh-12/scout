@@ -2,7 +2,8 @@ import json
 from datetime import date
 
 from langchain_core.exceptions import OutputParserException
-from langchain_core.language_models import BaseChatModel
+from langgraph.types import Send
+from pydantic import ValidationError
 
 from scout.metrics import (
     annual_salary,
@@ -12,13 +13,12 @@ from scout.metrics import (
     rank_groups,
 )
 from scout.prompts import FACTS_PROMPT
-from scout.providers import structured
+from scout.providers import Models, structured
 from scout.schemas import (
     AgentState,
-    JobPosting,
+    BatchTask,
     MarketAnalysis,
     PayStats,
-    PostingFacts,
     PostingFactsBatch,
 )
 
@@ -26,37 +26,36 @@ BATCH_SIZE = 20
 CURRENCIES = {"in": "INR", "us": "USD", "gb": "GBP", "ca": "CAD", "au": "AUD"}
 
 
-def extract_posting_facts(
-    postings: list[JobPosting], model: BaseChatModel
-) -> dict[str, PostingFacts]:
-    extractor = structured(model, PostingFactsBatch)
-    facts = {}
-    for start in range(0, len(postings), BATCH_SIZE):
-        batch = postings[start : start + BATCH_SIZE]
-        rows = [
-            {
-                "source_id": job.source_id,
-                "title": job.title,
-                "text": job.description,
-            }
-            for job in batch
-        ]
-        result = extractor.invoke(
+def dispatch_batches(state: AgentState) -> list[Send]:
+    postings = state["postings"]
+    return [
+        Send("extract_skills", {"batch": postings[start : start + BATCH_SIZE]})
+        for start in range(0, len(postings), BATCH_SIZE)
+    ]
+
+
+def extract_skills(task: BatchTask, models: Models) -> AgentState:
+    batch = task["batch"]
+    rows = [
+        {"source_id": job.source_id, "title": job.title, "text": job.description}
+        for job in batch
+    ]
+    try:
+        result = structured(models, PostingFactsBatch).invoke(
             [("system", FACTS_PROMPT), ("human", json.dumps(rows))]
         )
-        if result is None:
-            raise OutputParserException("No posting facts returned")
-        batch_ids = {job.source_id for job in batch}
-        for item in result.postings:
-            if item.source_id in batch_ids:
-                facts[item.source_id] = item
-    return facts
+    except (ValidationError, OutputParserException):
+        result = None
+    if result is None:
+        return {"posting_facts": []}
+    batch_ids = {job.source_id for job in batch}
+    return {"posting_facts": [f for f in result.postings if f.source_id in batch_ids]}
 
 
-def analyse_postings(state: AgentState, model: BaseChatModel) -> AgentState:
+def analyse_postings(state: AgentState) -> AgentState:
     postings = state["postings"]
     plan = state["search_plan"]
-    facts = extract_posting_facts(postings, model)
+    facts = {item.source_id: item for item in state.get("posting_facts", [])}
 
     salaries = {}
     employers = {}

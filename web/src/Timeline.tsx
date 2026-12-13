@@ -5,6 +5,7 @@ import {
   File02Icon,
   HelpCircleIcon,
   Loading03Icon,
+  Route01Icon,
   Search01Icon,
   SparklesIcon,
   Tick02Icon,
@@ -46,88 +47,81 @@ function buildSteps(session: Session | null): Step[] {
   const steps: Step[] = [
     { icon: SparklesIcon, title: "Read request", state: "pending", details: [] },
     { icon: HelpCircleIcon, title: "Clarify scope", state: "pending", details: [] },
+    { icon: Route01Icon, title: "Approve plan", state: "pending", details: [] },
     { icon: Search01Icon, title: "Search Adzuna", state: "pending", details: [] },
     { icon: Analytics01Icon, title: "Analyse postings", state: "pending", details: [] },
     { icon: File02Icon, title: "Write brief", state: "pending", details: [] },
   ];
 
+  const [read, clarify, plan, search, analyse, write] = steps;
+
   if (!session) {
-    steps[0].details = ["Role, location, and optional seniority"];
-    steps[1].details = ["Only triggered when scope is ambiguous"];
-    steps[2].details = ["Broadens automatically if results are thin"];
-    steps[3].details = ["Extracts pay, skills, and employer demand"];
-    steps[4].details = ["Insights with confidence, JSON, and Markdown"];
+    read.details = ["Role, location, and optional seniority"];
+    clarify.details = ["Only triggered when scope is ambiguous"];
+    plan.details = ["You approve or edit titles, place, dates, target"];
+    search.details = ["Broadens automatically if results are thin"];
+    analyse.details = ["Parallel batches extract skills; Python counts pay"];
+    write.details = ["Insights with confidence, JSON, and Markdown"];
     return steps;
   }
 
   const asked = session.messages.some((m) => m.kind === "questions");
-  const answered = session.messages.some((m) => m.kind === "answers");
+  const planned = session.messages.some((m) => m.kind === "plan");
+  const approved = session.messages.some((m) => m.kind === "planReply");
   const briefMsg = session.messages.findLast((m) => m.kind === "brief");
-  steps[0].details =
+  read.details =
     briefMsg?.kind === "brief"
       ? [`${titleCase(briefMsg.brief.role)} · ${briefMsg.brief.location}`]
       : [session.request];
 
-  if (session.status === "working") {
-    if (!answered) {
-      steps[0].state = "done";
-      steps[1].state = "skipped";
-      steps[1].details = ["Checking clarity"];
-      steps[2].state = "running";
-      steps[2].details = ["Searching live postings and analysing"];
-      return steps;
-    }
-    steps[0].state = "done";
-    steps[1].state = "done";
-    steps[2].state = "running";
-    steps[2].details = ["Searching, then analysing and writing"];
-    return steps;
-  }
+  read.state = "done";
+  clarify.state = asked ? "done" : "skipped";
+  clarify.details = asked ? ["Your answers were added"] : ["Request was already clear"];
+  plan.state = approved ? "done" : "pending";
 
-  if (session.status === "error") {
-    const detail = "Run failed";
-    if (!answered) {
-      steps[0].state = "stopped";
-      steps[0].details = [detail];
-      return steps;
-    }
-    steps[0].state = "done";
-    steps[1].state = "done";
-    steps[2].state = "stopped";
-    steps[2].details = [detail];
-    return steps;
-  }
-
-  steps[0].state = "done";
   if (session.status === "questions") {
-    steps[1].state = "needs";
-    steps[1].details = ["Answer the prompt to continue"];
+    clarify.state = "needs";
+    clarify.details = ["Answer the prompt to continue"];
     return steps;
   }
-  steps[1].state = asked ? "done" : "skipped";
-  steps[1].details = asked ? ["Your answers were added"] : ["Request was already clear"];
-  steps[2].details = session.searchNotes;
+  if (session.status === "plan") {
+    plan.state = "needs";
+    plan.details = ["Approve or edit the plan to continue"];
+    return steps;
+  }
+  if (session.status === "working") {
+    const current = approved ? search : planned ? plan : clarify;
+    current.state = "running";
+    current.details = approved ? ["Searching, then analysing and writing"] : ["Reading your request"];
+    return steps;
+  }
+  if (session.status === "error") {
+    const failed = approved ? search : read;
+    failed.state = "stopped";
+    failed.details = ["Run failed"];
+    return steps;
+  }
 
+  search.details = session.searchNotes;
   if (session.status === "stopped") {
     const stop = session.messages.findLast((m) => m.kind === "stopped");
     const reason = stop?.kind === "stopped" ? stop.message : "";
-    if (reason.startsWith("I still need")) {
-      steps[1].state = "stopped";
-      steps[1].details = ["Not enough detail to search"];
+    if (reason.startsWith("I still need") || !approved) {
+      clarify.state = "stopped";
+      clarify.details = [reason || "Not enough detail to search"];
     } else {
-      steps[2].state = "stopped";
+      search.state = "stopped";
     }
     return steps;
   }
 
-  const brief = briefMsg;
-  steps[2].state = "done";
-  steps[3].state = "done";
-  steps[4].state = "done";
-  if (brief?.kind === "brief") {
-    const { analysis, outlook } = brief.brief;
-    steps[3].details = [`${analysis.posting_count} unique postings analysed`];
-    steps[4].details = [`Outlook: ${outlook.rating}`];
+  search.state = "done";
+  analyse.state = "done";
+  write.state = "done";
+  if (briefMsg?.kind === "brief") {
+    const { analysis, outlook } = briefMsg.brief;
+    analyse.details = [`${analysis.posting_count} unique postings analysed`];
+    write.details = [`Outlook: ${outlook.rating}`];
   }
   return steps;
 }

@@ -1,12 +1,14 @@
 import {
   ArrowRight01Icon,
   HelpCircleIcon,
+  Route01Icon,
   CircleIcon,
   Loading03Icon,
   Radar01Icon,
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import type { PlanEdit, SearchPlan } from "./api";
 import BriefView from "./BriefView";
 import type { Message, Session } from "./session";
 import { HIcon, PRIMARY_BUTTON, StatusIndicator, titleCase } from "./ui";
@@ -112,12 +114,125 @@ function QuestionsCard({
   );
 }
 
+const DAY_OPTIONS = [7, 14, 30, 60, 90];
+const FIELD =
+  "mt-1.5 h-10 w-full rounded-lg border border-line bg-canvas px-3 text-[14px] text-ink transition-[border-color,box-shadow] duration-150 ease-out focus:border-accent focus:ring-2 focus:ring-accent-soft focus:outline-none disabled:bg-subtle disabled:text-muted";
+
+function PlanCard({
+  plan,
+  reviewed,
+  busy,
+  onReview,
+}: {
+  plan: SearchPlan;
+  reviewed: boolean;
+  busy: boolean;
+  onReview: (edit: PlanEdit) => void;
+}) {
+  const [titles, setTitles] = useState(plan.titles.join(", "));
+  const [location, setLocation] = useState(plan.location);
+  const [daysBack, setDaysBack] = useState(plan.days_back);
+  const [target, setTarget] = useState(plan.target);
+
+  const titleList = titles.split(",").map((t) => t.trim()).filter(Boolean);
+  const edit: PlanEdit = {};
+  if (titleList.join("|") !== plan.titles.join("|")) edit.titles = titleList;
+  if (location.trim() !== plan.location) edit.location = location.trim();
+  if (daysBack !== plan.days_back) edit.days_back = daysBack;
+  if (target !== plan.target) edit.target = target;
+  const edited = Object.keys(edit).length > 0;
+  const valid = titleList.length > 0 && titleList.length <= 4 && location.trim().length >= 2 && target >= 5 && target <= 500;
+  const locked = reviewed || busy;
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (valid) onReview(edit);
+  }
+
+  return (
+    <form
+      onSubmit={submit}
+      className={`overflow-hidden rounded-xl border bg-canvas ${reviewed ? "border-line" : "border-warn-line"}`}
+    >
+      <div className="flex min-h-11 items-center justify-between gap-2 border-b border-line bg-subtle/60 px-4 py-2.5">
+        <span className="flex min-w-0 items-center gap-2 text-[14px] font-semibold text-ink">
+          <HIcon icon={Route01Icon} size={16} className={reviewed ? "text-good" : "text-warn"} />
+          <span className="truncate">Search plan</span>
+        </span>
+        <StatusIndicator label={reviewed ? "Approved" : "Needs approval"} tone={reviewed ? "good" : "warn"} />
+      </div>
+
+      <div className="grid gap-4 px-4 py-4 sm:grid-cols-2">
+        <label className="block text-[13px] font-medium text-ink sm:col-span-2">
+          Job titles, comma separated (up to 4)
+          <input className={FIELD} value={titles} onChange={(e) => setTitles(e.target.value)} disabled={locked} />
+        </label>
+        <label className="block text-[13px] font-medium text-ink">
+          Location ({plan.country.toUpperCase()})
+          <input className={FIELD} value={location} onChange={(e) => setLocation(e.target.value)} disabled={locked} />
+        </label>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="block text-[13px] font-medium text-ink">
+            Posted within
+            <select
+              className={FIELD}
+              value={daysBack}
+              onChange={(e) => setDaysBack(Number(e.target.value))}
+              disabled={locked}
+            >
+              {[...new Set([...DAY_OPTIONS, plan.days_back])].sort((a, b) => a - b).map((days) => (
+                <option key={days} value={days}>
+                  {days} days
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-[13px] font-medium text-ink">
+            Target postings
+            <input
+              type="number"
+              min={5}
+              max={500}
+              className={FIELD}
+              value={target}
+              onChange={(e) => setTarget(Number(e.target.value))}
+              disabled={locked}
+            />
+          </label>
+        </div>
+      </div>
+
+      {!reviewed && (
+        <div className="flex flex-col gap-3 border-t border-line bg-subtle/40 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-[13px] text-muted">
+            The first title is searched first. Others are used if results are thin. Over 50 postings reads more pages.
+          </p>
+          <button type="submit" className={`${PRIMARY_BUTTON} w-full shrink-0 sm:w-auto`} disabled={!valid || busy}>
+            <span>{edited ? "Run edited plan" : "Run this plan"}</span>
+            <HIcon icon={ArrowRight01Icon} size={16} />
+          </button>
+        </div>
+      )}
+    </form>
+  );
+}
+
+function describeEdit(edit: PlanEdit): string {
+  const parts = [
+    edit.titles && `titles: ${edit.titles.join(", ")}`,
+    edit.location && `location: ${edit.location}`,
+    edit.days_back && `last ${edit.days_back} days`,
+    edit.target && `target ${edit.target} postings`,
+  ].filter(Boolean);
+  return parts.length ? `Edited the plan: ${parts.join("; ")}` : "Approved the plan";
+}
+
 // The server answers only when the run ends, so these steps advance on typical
 // timings from live runs. The last step stays open until the answer arrives.
 const WORK_STEPS = [
   { after: 0, text: "Reading your request" },
   { after: 4, text: "Searching live postings on Adzuna" },
-  { after: 12, text: "Reading skills from each posting" },
+  { after: 12, text: "Reading skills in parallel batches" },
   { after: 32, text: "Measuring pay and demand, writing the brief" },
 ];
 const TYPICAL_SECONDS = 50;
@@ -169,11 +284,13 @@ function MessageView({
   busy,
   wasClarified,
   onAnswer,
+  onReview,
 }: {
   message: Message;
   busy: boolean;
   wasClarified: boolean;
   onAnswer: (answers: Record<string, string>) => void;
+  onReview: (edit: PlanEdit) => void;
 }) {
   switch (message.kind) {
     case "request":
@@ -194,6 +311,14 @@ function MessageView({
           <QuestionsCard questions={message.questions} answered={message.answered} busy={busy} onAnswer={onAnswer} />
         </AgentMessage>
       );
+    case "plan":
+      return (
+        <AgentMessage at={message.at}>
+          <PlanCard plan={message.plan} reviewed={message.reviewed} busy={busy} onReview={onReview} />
+        </AgentMessage>
+      );
+    case "planReply":
+      return <UserMessage at={message.at}>{describeEdit(message.edit)}</UserMessage>;
     case "brief":
       return (
         <AgentMessage at={message.at}>
@@ -215,9 +340,11 @@ function MessageView({
 export default function Thread({
   session,
   onAnswer,
+  onReview,
 }: {
   session: Session;
   onAnswer: (answers: Record<string, string>) => void;
+  onReview: (edit: PlanEdit) => void;
 }) {
   const busy = session.status === "working";
   const latest = useRef<HTMLDivElement>(null);
@@ -232,7 +359,13 @@ export default function Thread({
     <div className="min-w-0 w-full space-y-6 pb-8">
       {session.messages.map((message, index) => (
         <div key={`${message.kind}-${index}`} ref={index === count - 1 ? latest : undefined} className="scroll-mt-4">
-          <MessageView message={message} busy={busy} wasClarified={wasClarified} onAnswer={onAnswer} />
+          <MessageView
+            message={message}
+            busy={busy}
+            wasClarified={wasClarified}
+            onAnswer={onAnswer}
+            onReview={onReview}
+          />
         </div>
       ))}
       {busy && (

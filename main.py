@@ -7,22 +7,58 @@ from langchain_core.exceptions import OutputParserException
 from langgraph.types import Command
 from pydantic import ValidationError
 
-from scout.graph import build_graph
-from scout.providers import MODEL_ERRORS, create_model
+from scout.graph import build_graph, run_config
+from scout.memory import new_store
+from scout.providers import MODEL_ERRORS, create_models
 from scout.report import render_markdown, save_brief
+from scout.schemas import PlanEdit
+
+PLAN_FIELDS = {
+    "titles": "Titles, comma separated",
+    "location": "Location",
+    "days_back": "Days back",
+    "target": "Target postings",
+}
+
+
+def review_in_terminal(plan: dict) -> dict:
+    print(
+        f"\nSearch plan: {', '.join(plan['titles'])} in {plan['location']}, "
+        f"last {plan['days_back']} days, target {plan['target']} postings."
+    )
+    if input("Press Enter to run it, or type e to edit: ").strip().lower() != "e":
+        return PlanEdit().model_dump()
+    while True:
+        edit = {}
+        for field, label in PLAN_FIELDS.items():
+            current = plan[field]
+            shown = ", ".join(current) if isinstance(current, list) else current
+            value = input(f"{label} [{shown}]: ").strip()
+            if value:
+                edit[field] = value.split(",") if field == "titles" else value
+        try:
+            return PlanEdit.model_validate(edit).model_dump()
+        except ValidationError as error:
+            print(f"Please fix the plan: {error.errors()[0]['msg']}")
+
+
+def answer_pause(pause: dict) -> dict:
+    if pause["type"] == "plan":
+        return review_in_terminal(pause["plan"])
+    return {question: input(question + " ") for question in pause["questions"]}
 
 
 def main(output_folder: str = "output") -> None:
     load_dotenv()
-    graph = build_graph(create_model())
-    config = {"configurable": {"thread_id": str(uuid4())}}
+    graph = build_graph(create_models(), store=new_store())
+    config = run_config(str(uuid4()))
     request = input("Which role and location are you hiring for? ").strip()
-    result = graph.invoke({"original_request": request, "broaden_count": 0}, config)
+    start = {"original_request": request, "broaden_count": 0, "review_plan": True}
+    result = graph.invoke(start, config)
 
     while result.get("__interrupt__"):
-        questions = result["__interrupt__"][0].value
-        answers = {question: input(question + " ") for question in questions}
-        result = graph.invoke(Command(resume=answers), config)
+        reply = answer_pause(result["__interrupt__"][0].value)
+        result = graph.invoke(Command(resume=reply), config)
 
     if result.get("brief"):
         save_brief(Path(output_folder), result)

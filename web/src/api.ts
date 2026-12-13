@@ -30,8 +30,27 @@ export type MarketBrief = {
   sources: Record<string, string>;
 };
 
+export type SearchPlan = {
+  titles: string[];
+  location: string;
+  country: string;
+  days_back: number;
+  target: number;
+};
+
+export type PlanEdit = Partial<Pick<SearchPlan, "titles" | "location" | "days_back" | "target">>;
+
+export type Preferences = {
+  currency: string | null;
+  work_arrangement: string | null;
+  days_back: number | null;
+  target: number | null;
+  recent_searches: string[];
+};
+
 export type RunResponse =
   | { thread_id: string; status: "questions"; questions: string[] }
+  | { thread_id: string; status: "plan"; plan: SearchPlan }
   | { thread_id: string; status: "done"; brief: MarketBrief; markdown: string; search_notes: string[] }
   | { thread_id: string; status: "stopped"; message: string; notes: string[] };
 
@@ -56,8 +75,34 @@ async function post(url: string, body: unknown): Promise<RunResponse> {
   return data;
 }
 
+const USER_KEY = "scout-user-id";
+export function userId(): string {
+  try {
+    let id = localStorage.getItem(USER_KEY);
+    if (!id) {
+      id = crypto.randomUUID();
+      localStorage.setItem(USER_KEY, id);
+    }
+    return id;
+  } catch {
+    return "anonymous";
+  }
+}
+
 export const startRun = (request: string, provider: string | null) =>
-  post("/api/runs", { request, provider });
+  post("/api/runs", { request, provider, user_id: userId() });
+
+export const sendPlan = (threadId: string, edit: PlanEdit) => post(`/api/runs/${threadId}/plan`, edit);
+
+export async function getMemory(): Promise<Preferences> {
+  const response = await fetch(`/api/memory/${userId()}`);
+  if (!response.ok) throw new Error("Could not load memory.");
+  return response.json();
+}
+
+export async function clearMemory(): Promise<void> {
+  await fetch(`/api/memory/${userId()}`, { method: "DELETE" });
+}
 
 export const sendAnswers = (threadId: string, answers: Record<string, string>) =>
   post(`/api/runs/${threadId}/answers`, { answers });

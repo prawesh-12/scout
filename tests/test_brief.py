@@ -5,6 +5,7 @@ from pydantic import ValidationError
 
 from scout.brief import build_brief
 from scout.insights import confidence
+from scout.providers import Models
 from scout.report import render_markdown, save_brief
 from scout.schemas import (
     BriefDraft,
@@ -89,20 +90,20 @@ def test_confidence_boundaries(count, shortfall, level):
 
 
 def test_three_salaries_are_low_confidence_even_with_many_postings():
-    brief = build_brief(state_for(100, target=30), DraftModel())["brief"]
+    brief = build_brief(state_for(100, target=30), Models(DraftModel()))["brief"]
     pay = next(i for i in brief.insights if i.finding.startswith("Median"))
     assert (pay.posting_count, pay.confidence) == (3, "Low")
     assert brief.recommendation.salary_band == "INR 70,000 - INR 90,000"
 
 
 def test_missing_pay_gives_no_band_and_a_note():
-    brief = build_brief(state_for(10, pay=False), DraftModel())["brief"]
+    brief = build_brief(state_for(10, pay=False), Models(DraftModel()))["brief"]
     assert brief.recommendation.salary_band is None
     assert any("No posting advertised pay" in note for note in brief.run_notes)
 
 
 def test_invented_title_falls_back_to_requested_role():
-    brief = build_brief(state_for(10), DraftModel("Chief Data Wizard"))["brief"]
+    brief = build_brief(state_for(10), Models(DraftModel("Chief Data Wizard")))["brief"]
     assert brief.recommendation.job_title == "Data Analyst"
 
 
@@ -112,7 +113,7 @@ def test_unknown_outlook_is_rejected():
 
 
 def test_unknown_evidence_id_is_rejected():
-    brief = build_brief(state_for(5), DraftModel())["brief"]
+    brief = build_brief(state_for(5), Models(DraftModel()))["brief"]
     bad = Insight(
         finding="Made up", posting_count=1, confidence="Low", source_ids=["x"]
     )
@@ -122,7 +123,7 @@ def test_unknown_evidence_id_is_rejected():
 
 def test_json_and_markdown_show_the_same_numbers(tmp_path):
     state = state_for(25)
-    state["brief"] = build_brief(state, DraftModel())["brief"]
+    state["brief"] = build_brief(state, Models(DraftModel()))["brief"]
     save_brief(tmp_path, state)
     saved = json.loads((tmp_path / "brief.json").read_text())
     markdown = (tmp_path / "brief.md").read_text()

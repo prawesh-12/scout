@@ -1,9 +1,11 @@
-import type { MarketBrief, RunResponse } from "./api";
+import type { MarketBrief, PlanEdit, RunResponse, SearchPlan } from "./api";
 
 export type Message = { at: string } & (
   | { kind: "request"; text: string }
   | { kind: "questions"; questions: string[]; answered: boolean }
   | { kind: "answers"; answers: Record<string, string> }
+  | { kind: "plan"; plan: SearchPlan; reviewed: boolean }
+  | { kind: "planReply"; edit: PlanEdit }
   | { kind: "brief"; brief: MarketBrief; markdown: string }
   | { kind: "stopped"; message: string }
   | { kind: "error"; text: string }
@@ -17,7 +19,7 @@ export type Session = {
   id: string;
   request: string;
   threadId: string | null;
-  status: "working" | "questions" | "done" | "stopped" | "error";
+  status: "working" | "questions" | "plan" | "done" | "stopped" | "error";
   messages: Message[];
   searchNotes: string[];
   startedAt: number;
@@ -42,6 +44,12 @@ export function applyResponse(session: Session, response: RunResponse): Session 
     return {
       ...next,
       messages: [...session.messages, { kind: "questions", questions: response.questions, answered: false, at: now() }],
+    };
+  }
+  if (response.status === "plan") {
+    return {
+      ...next,
+      messages: [...session.messages, { kind: "plan", plan: response.plan, reviewed: false, at: now() }],
     };
   }
   if (response.status === "done") {
@@ -71,6 +79,19 @@ export function applyAnswers(session: Session, answers: Record<string, string>):
     startedAt: Date.now(),
     finishedAt: undefined,
     messages: [...messages, { kind: "answers", answers, at: now() }],
+  };
+}
+
+export function applyPlanReply(session: Session, edit: PlanEdit): Session {
+  const messages = session.messages.map((message) =>
+    message.kind === "plan" ? { ...message, reviewed: true } : message,
+  );
+  return {
+    ...session,
+    status: "working",
+    startedAt: Date.now(),
+    finishedAt: undefined,
+    messages: [...messages, { kind: "planReply", edit, at: now() }],
   };
 }
 
@@ -125,6 +146,8 @@ export function preview(session: Session): string {
   switch (last.kind) {
     case "questions":
       return last.questions[0];
+    case "plan":
+      return "Review the search plan";
     case "brief":
       return `${last.brief.outlook.rating} · ${last.brief.analysis.posting_count} posting${last.brief.analysis.posting_count === 1 ? "" : "s"}`;
     case "stopped":

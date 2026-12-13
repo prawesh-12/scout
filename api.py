@@ -9,22 +9,25 @@ from langchain_core.exceptions import OutputParserException
 from langgraph.types import Command
 from pydantic import BaseModel, Field, ValidationError
 
-from scout.graph import build_graph, new_checkpointer
-from scout.providers import MODEL_ERRORS, create_model, list_providers
+from scout.graph import build_graph, new_checkpointer, run_config
+from scout.memory import forget_preferences, load_preferences, new_store
+from scout.providers import MODEL_ERRORS, create_models, list_providers
 from scout.report import render_markdown
+from scout.schemas import PlanEdit
 
 load_dotenv()
 app = FastAPI(title="Talent Market Scout")
 checkpointer = new_checkpointer()
+store = new_store()
 graphs = {}
-thread_providers: dict[str, str] = {}
+threads: dict[str, tuple[str, str]] = {}
 
 
 def graph_for(provider: str):
     """Build one graph per provider. They share memory, so any can be resumed."""
     if provider not in graphs:
         try:
-            graphs[provider] = build_graph(create_model(provider), checkpointer)
+            graphs[provider] = build_graph(create_models(provider), checkpointer, store)
         except ValueError as error:
             raise HTTPException(400, str(error)) from None
     return graphs[provider]
@@ -33,6 +36,7 @@ def graph_for(provider: str):
 class StartRun(BaseModel):
     request: str = Field(min_length=3)
     provider: str | None = None
+    user_id: str = Field(default="anonymous", min_length=1, max_length=64)
 
 
 class Answers(BaseModel):
@@ -41,18 +45,23 @@ class Answers(BaseModel):
 
 def run_graph(thread_id: str, graph_input) -> dict:
     """Run the graph until it pauses or ends, then describe what the page shows."""
-    config = {"configurable": {"thread_id": thread_id}}
-    graph = graph_for(thread_providers[thread_id])
+    provider, user = threads[thread_id]
     try:
-        result = graph.invoke(graph_input, config)
+        result = graph_for(provider).invoke(graph_input, run_config(thread_id, user))
     except MODEL_ERRORS:
         raise HTTPException(502, "Check model, API key and quota.") from None
     except (ValidationError, OutputParserException):
         raise HTTPException(502, "Invalid model response. Try again.") from None
 
     if result.get("__interrupt__"):
-        questions = result["__interrupt__"][0].value
-        return {"thread_id": thread_id, "status": "questions", "questions": questions}
+        pause = result["__interrupt__"][0].value
+        if pause["type"] == "plan":
+            return {"thread_id": thread_id, "status": "plan", "plan": pause["plan"]}
+        return {
+            "thread_id": thread_id,
+            "status": "questions",
+            "questions": pause["questions"],
+        }
     if result.get("brief"):
         brief = result["brief"]
         return {
@@ -70,6 +79,16 @@ def run_graph(thread_id: str, graph_input) -> dict:
     }
 
 
+def resume(thread_id: str, pause_node: str, reply) -> dict:
+    if thread_id not in threads:
+        raise HTTPException(404, "No paused run with this ID. Start a new request.")
+    config = run_config(thread_id)
+    paused = graph_for(threads[thread_id][0]).get_state(config).next
+    if pause_node not in paused:
+        raise HTTPException(404, "No paused run with this ID. Start a new request.")
+    return run_graph(thread_id, Command(resume=reply))
+
+
 @app.get("/api/providers")
 def providers() -> list[dict]:
     return list_providers()
@@ -78,23 +97,37 @@ def providers() -> list[dict]:
 @app.post("/api/runs")
 def start_run(body: StartRun) -> dict:
     thread_id = str(uuid4())
-    thread_providers[thread_id] = body.provider or os.getenv("LLM_PROVIDER", "groq")
-    request = {"original_request": body.request.strip(), "broaden_count": 0}
+    threads[thread_id] = (
+        body.provider or os.getenv("LLM_PROVIDER", "groq"),
+        body.user_id,
+    )
+    request = {
+        "original_request": body.request.strip(),
+        "broaden_count": 0,
+        "review_plan": True,
+    }
     return run_graph(thread_id, request)
 
 
 @app.post("/api/runs/{thread_id}/answers")
 def answer_questions(thread_id: str, body: Answers) -> dict:
-    if thread_id not in thread_providers:
-        raise HTTPException(404, "No paused run with this ID. Start a new request.")
-    paused = (
-        graph_for(thread_providers[thread_id])
-        .get_state({"configurable": {"thread_id": thread_id}})
-        .next
-    )
-    if not paused:
-        raise HTTPException(404, "No paused run with this ID. Start a new request.")
-    return run_graph(thread_id, Command(resume=body.answers))
+    return resume(thread_id, "ask_questions", body.answers)
+
+
+@app.post("/api/runs/{thread_id}/plan")
+def review_plan(thread_id: str, body: PlanEdit) -> dict:
+    return resume(thread_id, "review_plan", body.model_dump())
+
+
+@app.get("/api/memory/{user_id}")
+def read_memory(user_id: str) -> dict:
+    return load_preferences(store, user_id).model_dump()
+
+
+@app.delete("/api/memory/{user_id}")
+def clear_memory(user_id: str) -> dict:
+    forget_preferences(store, user_id)
+    return {"cleared": True}
 
 
 WEB_BUILD = Path(__file__).parent / "web" / "dist"

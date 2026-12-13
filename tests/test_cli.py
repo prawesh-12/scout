@@ -12,7 +12,7 @@ def test_cli_reports_empty_search_after_resume(monkeypatch, capsys):
         search("Data Specialist", days=60),
     ]
     _, searches = offline_graph(monkeypatch, replies, [[], [], []])
-    answers = iter(["Analyst", "Data Analyst in Bangalore"])
+    answers = iter(["Analyst", "Data Analyst in Bangalore", ""])
     monkeypatch.setattr("builtins.input", lambda prompt: next(answers))
     main()
     output = capsys.readouterr().out
@@ -26,13 +26,16 @@ def test_cli_saves_request_and_both_brief_formats(monkeypatch, capsys, tmp_path)
         intake(),
         ("TitleOptions", {"alternatives": ["Data Specialist"]}),
         search(),
-        facts(range(20)),
-        facts(range(20, 30)),
+        facts(),
+        facts(),
         draft(),
     ]
     offline_graph(monkeypatch, replies, [range(30)])
-    monkeypatch.setattr("builtins.input", lambda prompt: "Data Analyst, Bangalore")
+    answers = iter(["Data Analyst, Bangalore", "e", "", "", "45", ""])
+    monkeypatch.setattr("builtins.input", lambda prompt: next(answers))
     main(str(tmp_path))
-    assert "## Hiring outlook" in capsys.readouterr().out
+    output = capsys.readouterr().out
+    assert "## Hiring outlook" in output
+    assert "days_back 30 -> 45" in output
     for name in ("request.json", "brief.json", "brief.md"):
         assert (tmp_path / name).exists()

@@ -1,5 +1,6 @@
+import operator
 import re
-from typing import Literal, TypedDict
+from typing import Annotated, Literal, TypedDict
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -90,6 +91,33 @@ class SearchPlan(BaseModel):
     country: str = Field(pattern=r"^[a-z]{2}$")
     days_back: int = 30
     target: int = 30
+
+
+class PlanEdit(BaseModel):
+    titles: list[str] | None = Field(default=None, min_length=1, max_length=4)
+    location: str | None = Field(default=None, min_length=2)
+    days_back: int | None = Field(default=None, ge=1, le=90)
+    target: int | None = Field(default=None, ge=5, le=500)
+
+    @field_validator("titles", mode="before")
+    @classmethod
+    def clean_titles(cls, value: object) -> list[str] | None:
+        if value is None:
+            return None
+        return list(dict.fromkeys(clean_texts(value)))
+
+    @field_validator("location", mode="before")
+    @classmethod
+    def clean_location(cls, value: object) -> str | None:
+        return str(value).strip() if value is not None else None
+
+
+class Preferences(BaseModel):
+    currency: str | None = None
+    work_arrangement: str | None = None
+    days_back: int | None = None
+    target: int | None = None
+    recent_searches: list[str] = Field(default_factory=list)
 
 
 class JobPosting(BaseModel):
@@ -201,14 +229,23 @@ class MarketBrief(BaseModel):
         return self
 
 
+class BatchTask(TypedDict):
+    batch: list[JobPosting]
+
+
 class AgentState(TypedDict, total=False):
     original_request: str
+    review_plan: bool
     hiring_request: HiringRequest
     questions: list[str]
     clarifications: list[dict[str, str]]
     search_plan: SearchPlan
+    plan_edits: list[str]
+    reviewed_plan: SearchPlan
     broaden_count: int
     postings: list[JobPosting]
+    # A reducer, because parallel Send workers all write here.
+    posting_facts: Annotated[list[PostingFacts], operator.add]
     run_notes: list[str]
     search_failed: bool
     stop_reason: str

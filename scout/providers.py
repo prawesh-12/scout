@@ -1,4 +1,5 @@
 import os
+from dataclasses import dataclass
 
 from anthropic import APIError as AnthropicError
 from google.genai.errors import APIError as GeminiError
@@ -7,6 +8,7 @@ from groq import BadRequestError as GroqBadRequestError
 from langchain_anthropic import ChatAnthropic
 from langchain_core.exceptions import OutputParserException
 from langchain_core.language_models import BaseChatModel
+from langchain_core.tools import BaseTool
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_groq import ChatGroq
 from pydantic import BaseModel, ValidationError
@@ -61,8 +63,40 @@ def create_model(provider: str | None = None) -> BaseChatModel:
     return chat_class(model=model, temperature=0)
 
 
-def structured(model: BaseChatModel, schema: type[BaseModel]):
-    """Ask the model for a schema object and retry once if the reply does not fit.
+@dataclass(frozen=True)
+class Models:
+    primary: BaseChatModel
+    fallback: BaseChatModel | None = None
+
+    def in_order(self) -> list[BaseChatModel]:
+        return [model for model in (self.primary, self.fallback) if model]
+
+
+def fallback_provider(primary: str) -> str | None:
+    chosen = os.getenv("FALLBACK_PROVIDER", "").lower()
+    if chosen == "none":
+        return None
+    if chosen:
+        return chosen if chosen != primary else None
+    for provider, (_, key, *_rest) in PROVIDERS.items():
+        if provider != primary and os.getenv(key):
+            return provider
+    return None
+
+
+def create_models(provider: str | None = None) -> Models:
+    provider = (provider or os.getenv("LLM_PROVIDER", "groq")).lower()
+    primary = create_model(provider)
+    backup = fallback_provider(provider)
+    try:
+        fallback = create_model(backup) if backup else None
+    except ValueError:
+        fallback = None
+    return Models(primary, fallback)
+
+
+def structured_one(model: BaseChatModel, schema: type[BaseModel]):
+    """Ask one model for a schema object and retry once if the reply does not fit.
 
     Groq's forced tool call often comes back as plain text, so Groq and Gemini
     use their JSON schema mode. Claude keeps the tool call.
@@ -76,3 +110,13 @@ def structured(model: BaseChatModel, schema: type[BaseModel]):
         ),
         stop_after_attempt=2,
     )
+
+
+def structured(models: Models, schema: type[BaseModel]):
+    chains = [structured_one(model, schema) for model in models.in_order()]
+    return chains[0].with_fallbacks(chains[1:]) if len(chains) > 1 else chains[0]
+
+
+def with_tool(models: Models, tool: BaseTool):
+    callers = [m.bind_tools([tool], tool_choice=tool.name) for m in models.in_order()]
+    return callers[0].with_fallbacks(callers[1:]) if len(callers) > 1 else callers[0]
