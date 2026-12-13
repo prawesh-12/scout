@@ -1,3 +1,5 @@
+import json
+
 import httpx
 from langchain_core.messages import AIMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
@@ -28,9 +30,7 @@ def search(title="Data Analyst", location="Bangalore", country="in", days=30):
 
 
 def facts(ids, skills=("SQL",)):
-    postings = [
-        {"source_id": str(i), "skills": list(skills), "pay_period": "year"} for i in ids
-    ]
+    postings = [{"source_id": str(i), "skills": list(skills)} for i in ids]
     return "PostingFactsBatch", {"postings": postings}
 
 
@@ -52,9 +52,14 @@ def offline_graph(monkeypatch, replies, pages=(), provider="groq"):
 
     def generate(self, messages, **kwargs):
         name, args = next(responses)
+        # Groq reads structured replies as JSON text, Claude as a tool call.
+        content = (
+            json.dumps(args)
+            if provider == "groq"
+            else [{"type": "tool_use", "id": "call", "name": name, "input": args}]
+        )
         message = AIMessage(
-            content=[{"type": "tool_use", "id": "call", "name": name, "input": args}],
-            tool_calls=[{"id": "call", "name": name, "args": args}],
+            content=content, tool_calls=[{"id": "call", "name": name, "args": args}]
         )
         return ChatResult(generations=[ChatGeneration(message=message)])
 

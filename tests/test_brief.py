@@ -33,7 +33,7 @@ class DraftModel:
     def __init__(self, title="Data Analyst"):
         self.title = title
 
-    def with_structured_output(self, schema):
+    def with_structured_output(self, schema, **kwargs):
         return self
 
     def with_retry(self, **kwargs):

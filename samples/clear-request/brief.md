@@ -1,28 +1,28 @@
 # Talent market brief: Data Analyst, Bangalore
 
-Demand for Data Analyst roles in Bangalore is strong, with a healthy number of recent postings and multiple employers seeking talent. Compensation is positioned around the market median, with only a few listings revealing salary details. Core skills include data science, AI, analytics, reporting, and SQL. Job postings reflect demand rather than candidate supply.
+In Bangalore, demand for Data Analysts remains steady with multiple recent openings from a variety of employers. The advertised compensation is competitive, though only a few postings reveal salary details. Core skills sought include SQL, Power BI, Tableau, Python, and Excel.
 
 ## Insights
 
 | Finding | Postings | Confidence |
 | --- | --- | --- |
-| 50 relevant postings found, 15 posted in the last 7 days. | 50 | High |
-| Top hiring employers: Eurofins GSC IT DC (3), Euromonitor (2), HyrHub (2), IBM (2), Smiths Detection (2). | 11 | Medium |
-| 6 of 50 postings advertise pay (12%). | 50 | High |
-| Median advertised annual pay is INR 1,275,000, middle 50% INR 1,100,000 - INR 1,562,500. | 6 | Medium |
-| Data Science is requested in 5 of 50 postings. | 5 | Medium |
-| AI is requested in 4 of 50 postings. | 4 | Low |
-| Analytics is requested in 4 of 50 postings. | 4 | Low |
+| 50 relevant postings found, 18 posted in the last 7 days. | 50 | High |
+| Top hiring employers: Eurofins GSC IT DC (3), Cisco (2), Euromonitor (2), Smiths Detection (2), Target (2). | 11 | Medium |
+| 5 of 50 postings advertise pay (10%). | 50 | High |
+| Median advertised annual pay is INR 1,450,000, middle 50% INR 1,100,000 - INR 1,600,000. | 5 | Medium |
+| SQL is requested in 23 of 50 postings. | 23 | High |
+| Power BI is requested in 17 of 50 postings. | 17 | Medium |
+| Tableau is requested in 13 of 50 postings. | 13 | Medium |
 
 ## Recommendations
 
 - **Job title:** Data Analyst
-- **Salary band:** INR 1,100,000 - INR 1,562,500
-- **Lead skills:** Data Science, AI, Analytics, Reporting, SQL
+- **Salary band:** INR 1,100,000 - INR 1,600,000
+- **Lead skills:** SQL, Power BI, Tableau, Python, Excel
 
 ## Hiring outlook
 
-**Competitive** - Many employers are actively posting for this role
+**Favourable** - Recent postings from several top employers and competitive median pay indicate steady demand and sufficient talent.
 
 ## Run notes
 
@@ -30,7 +30,7 @@ Demand for Data Analyst roles in Bangalore is strong, with a healthy number of r
 - Analysed 50 unique postings on 2026-12-13. Target was 30.
 - Pay is the advertised amount in the search country's currency.
 - A salary range counts as its midpoint.
-- Hourly pay is annualised at 40 hours x 52 weeks, monthly pay x 12.
+- Adzuna reports hourly, daily and monthly pay as yearly amounts.
 - Adzuna's estimated salaries are excluded from pay figures.
 - Recent means posted in the last 7 days.
 - Postings measure employer demand, not candidate supply.
@@ -45,10 +45,11 @@ Each insight's posting IDs are listed in brief.json.
 - 5987239980: https://www.adzuna.in/details/5987239980
 - 5972370915: https://www.adzuna.in/details/5972370915
 - 5982300432: https://www.adzuna.in/details/5982300432
-- 5982438950: https://www.adzuna.in/details/5982438950
 - 5964774530: https://www.adzuna.in/details/5964774530
 - 6000805227: https://www.adzuna.in/details/6000805227
+- 6002220974: https://www.adzuna.in/details/6002220974
 - 6001461608: https://www.adzuna.in/details/6001461608
+- 6002218969: https://www.adzuna.in/details/6002218969
 - 5972408749: https://www.adzuna.in/details/5972408749
 - 5979238099: https://www.adzuna.in/details/5979238099
 - 5995666089: https://www.adzuna.in/details/5995666089
@@ -67,10 +68,9 @@ Each insight's posting IDs are listed in brief.json.
 - 5987462482: https://www.adzuna.in/details/5987462482
 - 5964494066: https://www.adzuna.in/details/5964494066
 - 5983333533: https://www.adzuna.in/details/5983333533
+- 6000814523: https://www.adzuna.in/details/6000814523
 - 6000805333: https://www.adzuna.in/details/6000805333
 - 5975254354: https://www.adzuna.in/details/5975254354
-- 5963084588: https://www.adzuna.in/details/5963084588
-- 5963463980: https://www.adzuna.in/details/5963463980
 - 5964782207: https://www.adzuna.in/details/5964782207
 - 5988869388: https://www.adzuna.in/details/5988869388
 - 5993508417: https://www.adzuna.in/details/5993508417

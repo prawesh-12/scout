@@ -46,6 +46,15 @@ def normalize_country(value: object) -> str | None:
     return None
 
 
+def clean_texts(value: object) -> list[str]:
+    """Keep the non-empty strings from a list the model sent, or nothing."""
+    if not isinstance(value, list):
+        return []
+    return [
+        str(item).strip() for item in value if item is not None and str(item).strip()
+    ]
+
+
 class HiringRequest(BaseModel):
     role: str | None
     location: str | None
@@ -63,11 +72,7 @@ class HiringRequest(BaseModel):
     @field_validator("questions", mode="before")
     @classmethod
     def clean_questions(cls, value: object) -> list[str]:
-        if value is None:
-            return []
-        if isinstance(value, list):
-            return [str(item).strip() for item in value if str(item).strip()][:3]
-        return []
+        return clean_texts(value)[:3]
 
 
 class TitleOptions(BaseModel):
@@ -76,11 +81,7 @@ class TitleOptions(BaseModel):
     @field_validator("alternatives", mode="before")
     @classmethod
     def clean_alternatives(cls, value: object) -> list[str]:
-        if value is None:
-            return []
-        if isinstance(value, list):
-            return [str(item).strip() for item in value if str(item).strip()][:3]
-        return []
+        return clean_texts(value)[:3]
 
 
 class SearchPlan(BaseModel):
@@ -107,26 +108,11 @@ class JobPosting(BaseModel):
 class PostingFacts(BaseModel):
     source_id: str
     skills: list[str] | None = Field(default_factory=list)
-    pay_period: Literal["year", "month", "hour"]
 
     @field_validator("skills", mode="before")
     @classmethod
     def clean_skills(cls, value: object) -> list[str]:
-        if value is None:
-            return []
-        if isinstance(value, list):
-            return [str(item).strip() for item in value if item is not None and str(item).strip()]
-        return []
-
-    @field_validator("pay_period", mode="before")
-    @classmethod
-    def clean_pay_period(cls, value: object) -> str:
-        text = str(value or "year").strip().lower()
-        if text in {"hour", "hourly", "hr"}:
-            return "hour"
-        if text in {"month", "monthly", "mo"}:
-            return "month"
-        return "year"
+        return clean_texts(value)
 
 
 class PostingFactsBatch(BaseModel):

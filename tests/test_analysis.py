@@ -30,7 +30,7 @@ class EchoModel:
         self.batch_sizes = []
         self.drop_ids = set(drop_ids)
 
-    def with_structured_output(self, schema):
+    def with_structured_output(self, schema, **kwargs):
         return self
 
     def with_retry(self, **kwargs):
@@ -40,11 +40,11 @@ class EchoModel:
         rows = json.loads(messages[1][1])
         self.batch_sizes.append(len(rows))
         facts = [
-            PostingFacts(source_id=row["source_id"], skills=["SQL"], pay_period="year")
+            PostingFacts(source_id=row["source_id"], skills=["SQL"])
             for row in rows
             if row["source_id"] not in self.drop_ids
         ]
-        facts.append(PostingFacts(source_id="invented", skills=[], pay_period="year"))
+        facts.append(PostingFacts(source_id="invented", skills=[]))
         return PostingFactsBatch(postings=facts)
 
 
@@ -58,11 +58,10 @@ def test_four_postings_give_75_percent_disclosure_and_80000_median():
     assert analysis.pay.currency == "INR"
 
 
-def test_hourly_monthly_estimated_and_missing_pay():
-    assert annual_salary(posting(1, 20), "hour") == 20 * 40 * 52
-    assert annual_salary(posting(2, 5000), "month") == 60000
-    assert annual_salary(posting(3, 90000, predicted=True), "year") is None
-    assert annual_salary(posting(4), "year") is None
+def test_range_midpoint_estimated_and_missing_pay():
+    assert annual_salary(posting(1, 104000)) == 104000
+    assert annual_salary(posting(3, 90000, predicted=True)) is None
+    assert annual_salary(posting(4)) is None
 
 
 def test_one_salary_is_its_own_range():
@@ -71,11 +70,9 @@ def test_one_salary_is_its_own_range():
 
 def test_skill_spellings_merge_and_count_once_per_posting():
     facts = [
-        PostingFacts(
-            source_id="1", skills=["Postgres", "PostgreSQL"], pay_period="year"
-        ),
-        PostingFacts(source_id="2", skills=["postgresql", "sql"], pay_period="year"),
-        PostingFacts(source_id="3", skills=["SQL"], pay_period="year"),
+        PostingFacts(source_id="1", skills=["Postgres", "PostgreSQL"]),
+        PostingFacts(source_id="2", skills=["postgresql", "sql"]),
+        PostingFacts(source_id="3", skills=["SQL"]),
     ]
     counts = {skill.name: skill.source_ids for skill in count_skills(facts)}
     assert counts == {"PostgreSQL": ["1", "2"], "sql": ["2", "3"]}

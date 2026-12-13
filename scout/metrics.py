@@ -5,7 +5,6 @@ from scout.schemas import JobPosting, NameCount, PostingFacts
 
 RECENT_DAYS = 7
 TOP_COUNT = 5
-PERIODS_PER_YEAR = {"year": 1, "month": 12, "hour": 40 * 52}
 SKILL_ALIASES = {
     "postgres": "PostgreSQL",
     "postgresql": "PostgreSQL",
@@ -18,13 +17,14 @@ SKILL_ALIASES = {
 }
 
 
-def annual_salary(job: JobPosting, pay_period: str) -> float | None:
+def annual_salary(job: JobPosting) -> float | None:
+    """Adzuna already reports pay per year, so a range only needs its midpoint."""
     if job.salary_is_predicted:
         return None
     amounts = [amount for amount in (job.salary_min, job.salary_max) if amount]
     if not amounts:
         return None
-    return sum(amounts) / len(amounts) * PERIODS_PER_YEAR[pay_period]
+    return sum(amounts) / len(amounts)
 
 
 def calculate_pay(salaries: list[float]) -> tuple[float, float, float]:

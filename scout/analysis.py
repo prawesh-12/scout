@@ -61,8 +61,7 @@ def analyse_postings(state: AgentState, model: BaseChatModel) -> AgentState:
     salaries = {}
     employers = {}
     for job in postings:
-        period = facts[job.source_id].pay_period if job.source_id in facts else "year"
-        amount = annual_salary(job, period)
+        amount = annual_salary(job)
         if amount is not None:
             salaries[job.source_id] = amount
         if job.employer:

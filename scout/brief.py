@@ -12,7 +12,7 @@ from scout.schemas import AgentState, BriefDraft, MarketBrief, Recommendation
 ASSUMPTIONS = [
     "Pay is the advertised amount in the search country's currency.",
     "A salary range counts as its midpoint.",
-    "Hourly pay is annualised at 40 hours x 52 weeks, monthly pay x 12.",
+    "Adzuna reports hourly, daily and monthly pay as yearly amounts.",
     "Adzuna's estimated salaries are excluded from pay figures.",
     "Recent means posted in the last 7 days.",
     "Postings measure employer demand, not candidate supply.",
@@ -22,6 +22,7 @@ EVIDENCE_FIELDS = {
     "top_skills": {"__all__": {"source_ids"}},
     "pay": {"source_ids"},
     "unextracted_ids": True,
+    "target": True,
 }
 
 

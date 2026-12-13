@@ -22,8 +22,10 @@ These were observed in live runs and fixed:
 - **Malformed model output.** The first ambiguous run failed because a structured reply did not match its schema. Every structured call now retries once (`structured` in `scout/providers.py`).
 - **A misleading summary.** The model said pay was "disclosed" when 6 of 50 postings showed pay. The prompt now receives the disclosure count and must describe it.
 - **Credentials in links.** Adzuna's links carried the app ID as a tracking parameter. Query strings are now removed when a posting is read.
+- **Pay converted twice.** Adzuna already reports hourly and daily pay as yearly amounts. The model also tagged "$50/hour" postings as hourly, so the code multiplied them again and one band reached USD 109 million. The extra conversion is removed.
+- **Groq skipping the format.** Groq's forced tool call often came back as plain text. Groq now uses its JSON schema mode.
 
-These are handled by design and covered by tests: timeouts, rate limits and server errors retry once. A later failed search keeps earlier matches. A first failed search stops with a clear message. A sparse search broadens. In the ambiguous sample, it went from 10 to 33 matches.
+These are handled by design and covered by tests: timeouts, rate limits and server errors retry once. A later failed search keeps earlier matches. A first failed search stops with a clear message. A sparse search broadens. In the ambiguous sample, it went from 12 to 35 matches.
 
 Known limits: Adzuna sends a short description snippet per posting, so skill counts are broad ("AI", "Analytics"). Each search reads one page of 50 results. Postings show demand, not candidate supply. Paused runs are lost when the process stops.
 

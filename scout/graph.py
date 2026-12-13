@@ -54,7 +54,13 @@ def route_after_search(state: AgentState) -> str:
     return "analyse_postings" if postings else END
 
 
-def build_graph(model: BaseChatModel):
+def new_checkpointer() -> InMemorySaver:
+    return InMemorySaver(
+        serde=JsonPlusSerializer(allowed_msgpack_modules=CHECKPOINT_TYPES)
+    )
+
+
+def build_graph(model: BaseChatModel, checkpointer: InMemorySaver | None = None):
     graph = StateGraph(AgentState)
     graph.add_node("read_request", partial(read_request, model=model))
     graph.add_node("ask_questions", ask_questions)
@@ -78,5 +84,4 @@ def build_graph(model: BaseChatModel):
     graph.add_edge("broaden_search", "collect_postings")
     graph.add_edge("analyse_postings", "build_brief")
     graph.add_edge("build_brief", END)
-    serializer = JsonPlusSerializer(allowed_msgpack_modules=CHECKPOINT_TYPES)
-    return graph.compile(checkpointer=InMemorySaver(serde=serializer))
+    return graph.compile(checkpointer=checkpointer or new_checkpointer())

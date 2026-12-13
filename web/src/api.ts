@@ -35,6 +35,14 @@ export type RunResponse =
   | { thread_id: string; status: "done"; brief: MarketBrief; markdown: string; search_notes: string[] }
   | { thread_id: string; status: "stopped"; message: string; notes: string[] };
 
+export type Provider = { id: string; name: string; model: string; available: boolean };
+
+export async function getProviders(): Promise<Provider[]> {
+  const response = await fetch("/api/providers");
+  if (!response.ok) throw new Error("Could not load models.");
+  return response.json();
+}
+
 async function post(url: string, body: unknown): Promise<RunResponse> {
   const response = await fetch(url, {
     method: "POST",
@@ -48,7 +56,8 @@ async function post(url: string, body: unknown): Promise<RunResponse> {
   return data;
 }
 
-export const startRun = (request: string) => post("/api/runs", { request });
+export const startRun = (request: string, provider: string | null) =>
+  post("/api/runs", { request, provider });
 
 export const sendAnswers = (threadId: string, answers: Record<string, string>) =>
   post(`/api/runs/${threadId}/answers`, { answers });

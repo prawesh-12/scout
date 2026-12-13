@@ -2,8 +2,8 @@
   "request": "Engineer, Texas",
   "clarifications": [
     {
-      "Which engineering discipline are you looking for (e.g., software, mechanical, civil)?": "Software engineering, backend",
-      "Do you want to target the entire Texas region or a specific city within Texas?": "Austin"
+      "What engineering discipline (e.g., software, mechanical, civil) are you looking for?": "Software engineering",
+      "Do you want to target the whole Texas region or a specific city?": "Austin"
     }
   ]
 }

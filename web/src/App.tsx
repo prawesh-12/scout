@@ -17,8 +17,9 @@ import {
   Stethoscope02Icon,
 } from "@hugeicons/core-free-icons";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { sendAnswers, startRun, type RunResponse } from "./api";
+import { getProviders, sendAnswers, startRun, type Provider, type RunResponse } from "./api";
 import DetailsPanel from "./DetailsPanel";
+import ModelSwitcher from "./ModelSwitcher";
 import {
   applyAnswers,
   applyError,
@@ -58,6 +59,15 @@ const DOT_COLORS: Record<Tone, string> = {
 };
 
 const FILTERS = ["All", "Ready", "Needs you"] as const;
+const PROVIDER_KEY = "scout-provider";
+
+function savedProvider(): string | null {
+  try {
+    return localStorage.getItem(PROVIDER_KEY);
+  } catch {
+    return null;
+  }
+}
 type Filter = (typeof FILTERS)[number];
 
 export default function App() {
@@ -70,6 +80,8 @@ export default function App() {
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false);
+  const [providers, setProviders] = useState<Provider[]>([]);
+  const [provider, setProvider] = useState<string | null>(() => savedProvider());
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -80,6 +92,28 @@ export default function App() {
   useEffect(() => {
     saveSessions(sessions);
   }, [sessions]);
+
+  useEffect(() => {
+    getProviders()
+      .then((list) => {
+        setProviders(list);
+        setProvider((current) =>
+          list.some((p) => p.id === current && p.available)
+            ? current
+            : (list.find((p) => p.available)?.id ?? null),
+        );
+      })
+      .catch(() => setProviders([]));
+  }, []);
+
+  function chooseProvider(id: string) {
+    setProvider(id);
+    try {
+      localStorage.setItem(PROVIDER_KEY, id);
+    } catch {
+      // The choice still applies for this visit.
+    }
+  }
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -118,7 +152,7 @@ export default function App() {
     setDraft("");
     if (inputRef.current) inputRef.current.style.height = "auto";
     setMobileMenuOpen(false);
-    run(session.id, () => startRun(request));
+    run(session.id, () => startRun(request, provider));
   }
 
   function answer(answers: Record<string, string>) {
@@ -159,7 +193,7 @@ export default function App() {
   });
 
   const locked = active?.status === "working" || active?.status === "questions";
-  const canSend = !locked && draft.trim().length >= 3;
+  const canSend = !locked && provider !== null && draft.trim().length >= 3;
   const placeholder =
     active?.status === "questions"
       ? "Answer the questions above"
@@ -547,10 +581,12 @@ export default function App() {
             />
 
             <div className="mt-2 flex items-center justify-between gap-4 pt-1">
-              <span className="text-[13px] text-muted/80 max-sm:hidden">
-                Press Enter to send · Shift+Enter for new line
-              </span>
-              <span className="text-[13px] text-muted/80 sm:hidden">Role and location</span>
+              <ModelSwitcher
+                providers={providers}
+                selected={provider}
+                onSelect={chooseProvider}
+                disabled={locked}
+              />
 
               <button
                 type="submit"
